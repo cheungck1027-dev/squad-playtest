@@ -9,30 +9,8 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
-  <canvas id="cv" aria-label="戰場"></canvas>
-  <div id="hud" hidden>
-    <div class="top">
-      <div class="stage"><b id="stageName"></b><small><span id="clock">0:00</span> · <span id="waveNo"></span></small></div>
-      <button class="bead" id="btnSpeed" type="button" aria-label="加速">×1</button>
-      <button class="bead" id="btnMute" type="button" aria-label="靜音"></button>
-      <button class="bead" id="btnPause" type="button" aria-label="暫停"></button>
-    </div>
-    <div class="bars">
-      <div class="xp"><span id="lvText">Lv 1</span><i><b id="xpFill"></b></i></div>
-      <div class="wallbar" id="wallBar"><span>防線</span><i><b></b><u></u></i><em id="wallNum"></em></div>
-      <div class="boss" id="bossBar" hidden><span>門蝕</span><i><b></b></i></div>
-    </div>
-    <div class="banner" id="banner" aria-live="polite"></div>
-    <div class="edge" id="edge"></div>
-    <div class="cutin" id="cutin"><img alt=""><b></b></div>
-    <button class="ult" id="btnUlt" type="button" aria-label="爆發技"><i></i><span></span></button>
-  </div>
-  <div class="veil" id="doors" hidden><h2></h2><div class="row"></div></div>
-  <div class="veil" id="pause" hidden><div class="card"><h2></h2><button class="pill gold" id="btnResume" type="button"></button></div></div>
-  <div class="veil show" id="start"><div class="card"><small>THOUSAND GATES · 試玩</small><h1 id="startTitle"></h1><ol id="startHow"></ol><button class="pill gold" id="btnStart" type="button"></button></div></div>
-  <div class="veil" id="end" hidden><div class="card"><h1 id="endTitle"></h1><dl id="endStats"></dl><div class="picked" id="endPicks"></div><button class="pill gold" id="btnAgain" type="button"></button></div></div>
-</div>
-<script type="module" src="src/main.js"></script>
+<!-- 獨立試玩頁：規則、畫面、音效全部用遊戲嗰份（../game/src/defense/），呢頁只係一個殼。素材喺 ../game/assets/defense/。 -->
+<div id="app"></div>
+<script type="module" src="../game/src/defense/standalone.js"></script>
 </body>
 </html>
