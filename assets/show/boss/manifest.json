@@ -1,0 +1,1 @@
+{"id":"boss","kind":"enemy","fps":12,"figH":202.5,"faces":"left","actions":{"idle":{"file":"idle.webp","frames":19,"cols":8,"rows":3,"frame":[115,208],"anchor":[72.87,204.82],"loop":true,"impact":[],"fps":6.0},"attack":{"file":"attack.webp","frames":11,"cols":5,"rows":3,"frame":[239,270],"anchor":[161.8,256.5],"loop":false,"impact":[5],"fps":6.0}}}

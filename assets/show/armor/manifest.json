@@ -1,0 +1,1 @@
+{"id":"armor","kind":"enemy","fps":12,"figH":153.0,"faces":"left","actions":{"idle":{"file":"idle.webp","frames":19,"cols":7,"rows":3,"frame":[103,158],"anchor":[80.26,155.82],"loop":true,"impact":[],"fps":6.0},"attack":{"file":"attack.webp","frames":11,"cols":5,"rows":3,"frame":[103,157],"anchor":[80.26,154.6],"loop":false,"impact":[3],"fps":6.0}}}
