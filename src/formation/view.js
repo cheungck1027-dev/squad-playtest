@@ -234,12 +234,12 @@ if (!document.getElementById('fm-css')) { const st = document.createElement('sty
 root.innerHTML = `<canvas></canvas>
     <div class="fm-top"><button class="fm-btn" data-back type="button" aria-label="${T.back}">${icon('back')}</button><button class="fm-btn" data-pause type="button" hidden aria-label="${T.pause}">${icon('pause')}</button><div class="fm-title"><b></b><small></small></div><button class="fm-ec" type="button" data-elemchip hidden></button>
       <button class="fm-btn" data-auto type="button">${T.auto}</button><button class="fm-btn" data-speed type="button">${T.speed(1)}</button><button class="fm-btn" data-skip type="button" aria-label="${T.skip}">${icon('skip')}</button></div><div class="fm-pre" hidden></div>
-    <div class="fm-clock" hidden></div><div class="fm-wdmg" hidden><small></small><b></b></div><div class="fm-boss" hidden><span></span><div></div></div><div class="fm-word"><b></b><i></i><img alt=""></div>
+    <div class="fm-clock" hidden></div><div class="fm-wdmg" hidden><small></small><b></b></div><div class="fm-boss" hidden><span></span><div></div></div><div class="fm-word"><b></b><i></i></div>
     <div class="fm-log hide" hidden><button type="button" data-log>${T.logShow}</button></div>
     <div class="fm-deploy" hidden><div class="fm-elem" hidden></div><div class="fm-info"><div class="grow"><b data-bench></b><small class="fm-hint"></small></div><span data-pow></span></div><div class="fm-badgetip"></div><div class="fm-bonus"></div><div class="fm-bench"></div>
       <div class="fm-acts"><button class="fm-btn" data-rec type="button">${T.recommend}</button><button class="fm-btn" data-clear type="button">${T.clearAll}</button><button class="fm-btn pri pearl" data-go type="button">${T.start}</button></div></div>
     <div class="fm-stip" hidden></div><div class="fm-hud" hidden><div class="fm-bars"><div class="me"></div><div class="foe"></div></div><div class="fm-ults"></div></div>
-    <div class="fm-ci"><i class="sw"></i><i class="ln"></i><div class="fr"><img alt=""></div><div class="nm"><b></b><img alt=""></div><div class="who"></div></div><div class="fm-banner"></div><div class="fm-chain"><b></b><i></i></div><div class="fm-lite"><div class="band"><i class="sl"></i><div class="eye"><img class="p" alt=""></div><b></b></div></div><div class="fm-chainbar"><b></b><small></small></div><div class="fm-coach"></div><div class="fm-load" hidden><i></i><b></b></div><div class="fm-pz" hidden><div class="fm-pzbox"><h3></h3><p></p><div class="fm-pzacts"></div></div></div>`;
+    <div class="fm-ci"><i class="sw"></i><i class="ln"></i><div class="fr"></div><div class="nm"><b></b></div><div class="who"></div></div><div class="fm-banner"></div><div class="fm-chain"><b></b><i></i></div><div class="fm-lite"><div class="band"><i class="sl"></i><div class="eye"></div><b></b></div></div><div class="fm-chainbar"><b></b><small></small></div><div class="fm-coach"></div><div class="fm-load" hidden><i></i><b></b></div><div class="fm-pz" hidden><div class="fm-pzbox"><h3></h3><p></p><div class="fm-pzacts"></div></div></div>`;
 const Q = (sel) => root.querySelector(sel), cv = Q('canvas'), g = cv.getContext('2d');
 root.appendChild(Q('.fm-bars')); Q('.fm-bars').hidden = true;
 const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -320,12 +320,13 @@ FX.raw({ kind: 'draw', max: 1.6, fn: (g, k) => { g.save(); g.translate(cx, cy); 
 for (let i = 0; i < 70; i++) later(i * 0.018, () => FX.raw({ kind: 'dot', x: Math.random() * W, y: -10, vx: (Math.random() - 0.5) * 30, vy: 60 + Math.random() * 90, g: 40, max: 1.8 + Math.random(), size: 1.5 + Math.random() * 2.2, color: Math.random() < 0.5 ? '255,220,120' : '255,246,200', drag: 0.3, glow: true }));
 FX.flash(cx, cy, W * 0.5, '255,236,180', 0.4);
 }
+function picIn(box, src, cls = '', end = true) { let im = box.querySelector(cls ? `img.${cls}` : 'img'); if (!src) { im?.remove(); return null; } if (!im) { im = document.createElement('img'); im.alt = ''; if (cls) im.className = cls; if (end) box.append(im); else box.prepend(im); } if (im.getAttribute('src') !== src) im.src = src; return im; }
 function cutinLite(u) {
 if (reduced) return; const c = Q('.fm-lite'), [c1] = o.colorOf?.(u.id) ?? ['255,240,200'];
 c.style.setProperty('--d', `${(LITE_BAND / speed).toFixed(2)}s`); c.style.setProperty('--c1', c1);
 {
-const E = o.eyeOf?.(u.id), box = c.querySelector('.eye'), p = c.querySelector('.p'), bw = box.offsetWidth || 190, bh = box.offsetHeight || 100, iw = bw * (600 / EYE_SPAN), ih = iw * 4 / 3, [ex, ey] = E?.at ?? [0.5, 0.25];
-p.src = E?.src ?? o.portraitOf?.(u.id) ?? ''; p.style.width = `${iw.toFixed(1)}px`; p.style.height = `${ih.toFixed(1)}px`; p.style.left = `${(bw / 2 - ex * iw).toFixed(1)}px`; p.style.top = `${(bh / 2 - ey * ih).toFixed(1)}px`;
+const E = o.eyeOf?.(u.id), box = c.querySelector('.eye'), p = picIn(box, E?.src ?? o.portraitOf?.(u.id), 'p'), bw = box.offsetWidth || 190, bh = box.offsetHeight || 100, iw = bw * (600 / EYE_SPAN), ih = iw * 4 / 3, [ex, ey] = E?.at ?? [0.5, 0.25];
+if (p) { p.style.width = `${iw.toFixed(1)}px`; p.style.height = `${ih.toFixed(1)}px`; p.style.left = `${(bw / 2 - ex * iw).toFixed(1)}px`; p.style.top = `${(bh / 2 - ey * ih).toFixed(1)}px`; }
 } c.querySelector('b').textContent = T.ultTitle[u.id] ?? T.ultName[u.cfg.ult.kind];
 c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
 }
@@ -336,8 +337,8 @@ const d = s.autoUlt || speed === 2 ? 0.45 : cutSeen.has(u.uid) ? 0.6 : 1.0; cutS
 if (reduced) return 0;
 const c = Q('.fm-ci'), [c1, c2] = o.colorOf?.(u.id) ?? ['255,240,200', '120,90,160'];
 c.style.setProperty('--d', `${d}s`); c.style.setProperty('--c1', c1); c.style.setProperty('--c2', c2);
-Q('.fm-ci .fr img').src = o.portraitOf?.(u.id) ?? '';
-const nm = Q('.fm-ci .nm'), pic = vfxUrl[`name-${u.id}`]; nm.classList.toggle('pic', !!pic); if (pic) nm.querySelector('img').src = pic; nm.querySelector('b').textContent = T.ultTitle[u.id] ?? T.ultName[u.cfg.ult.kind];
+picIn(Q('.fm-ci .fr'), o.portraitOf?.(u.id));
+const nm = Q('.fm-ci .nm'), pic = vfxUrl[`name-${u.id}`]; nm.classList.toggle('pic', !!pic); picIn(nm, pic); nm.querySelector('b').textContent = T.ultTitle[u.id] ?? T.ultName[u.cfg.ult.kind];
 Q('.fm-ci .who').textContent = nameOf(u);
 c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
 return d;
@@ -376,7 +377,7 @@ function paintDeploy() {
 if (tut === 'drag' && cells.length) { tut = 'rec'; coach(T.coachFormation); }
 preview();
 Q('[data-bench]').textContent = T.bench(cells.length, BOARD.maxUnits);
-const P = opts.powerOf?.(cells), N = (v) => Math.round(v).toLocaleString('en-US'); Q('[data-pow]').innerHTML = P ? (P.rec ? `${T.power} <em class="${P.mine >= P.rec ? 'ok' : 'low'}">${N(P.mine)}</em> · ${T.recPower} <em>${N(P.rec)}</em>` : `${T.power} <em>${N(P.mine)}</em> · ${T.enemyPower} <em>${N(P.theirs)}</em>`) : '';
+const P = opts.powerOf?.(cells), N = (v) => Math.round(v).toLocaleString('en-US'); Q('[data-pow]').innerHTML = P ? (P.rec ? `${T.power} <em class="${P.mine >= P.rec ? 'ok' : 'low'}">${N(P.mine)}</em>・${T.recPower} <em>${N(P.rec)}</em>` : `${T.power} <em>${N(P.mine)}</em>・${T.enemyPower} <em>${N(P.theirs)}</em>`) : '';
 const B = bonuses(cells), bon = Q('.fm-bonus');
 if (opts.show) {
 bon.className = 'fm-bonus badges'; bon.innerHTML = '';
@@ -450,7 +451,7 @@ const tipOf = (x, y) => { const hit = s?.units.filter((u) => u.alive).map((u) =>
 cv.addEventListener('pointerdown', (ev) => {
 if (phase !== 'fight') return;
 const r = root.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; clearTimeout(lpT);
-lpT = setTimeout(() => { const hit = tipOf(x, y); if (!hit || !hit.tags.length) return; const el = Q('.fm-stip'); el.textContent = hit.tags.map((k) => T[k]).join(' · '); el.style.left = `${Math.round(hit.b.x)}px`; el.style.top = `${Math.round(hit.b.y - hit.b.h * 0.62)}px`; el.hidden = false; clearTimeout(tipT); tipT = setTimeout(() => { el.hidden = true; }, 1600); }, 450);
+lpT = setTimeout(() => { const hit = tipOf(x, y); if (!hit || !hit.tags.length) return; const el = Q('.fm-stip'); el.textContent = hit.tags.map((k) => T[k]).join('・'); el.style.left = `${Math.round(hit.b.x)}px`; el.style.top = `${Math.round(hit.b.y - hit.b.h * 0.62)}px`; el.hidden = false; clearTimeout(tipT); tipT = setTimeout(() => { el.hidden = true; }, 1600); }, 450);
 });
 for (const k of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(k, () => clearTimeout(lpT));
 cv.addEventListener('pointerdown', (ev) => {
@@ -1061,11 +1062,12 @@ if (op.bgSrc && !side[op.bg]) { root.hidden = false; resize(); Q('.fm-load b').t
 if (op.show) SH.loadStills([...(op.roster ?? []), 'walker', 'runner', 'armor', 'bomber', 'boss']);
 Q('.fm-load').hidden = true; Q('.fm-boss').hidden = true; Q('.fm-wdmg').hidden = true; opts = op; speed = Math.min(op.speed ?? 1, op.speed3 ? 3 : 2); reset(); cells = (op.cells ?? []).map((c) => ({ ...c })); preK = op.presets?.k ?? 0;
 root.hidden = false; resize();
-Q('.fm-title b').textContent = op.title ?? ''; Q('.fm-title small').textContent = T.mineHalf;
+Q('.fm-title b').textContent = op.title ?? ''; Q('.fm-title small').textContent = op.sub ?? T.mineHalf;
 last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 if (op.go) { if (!cells.length) cells = recommend(dedupe(op.roster)); await fight(); return s; }
 phase = 'deploy'; show('deploy'); paintDeploy();
 if (op.show) { const pre = [...new Set([...cells.map((c) => c.id), ...(op.roster ?? []).slice(0, 8)])]; try { SH.load([...pre, ...foesOf(cells)]).catch(() => {}); } catch {  } }
+if (op.subNote && !op.go) toast(op.subNote);
 if (op.presets?.note) toast(op.presets.note);
 tut = op.tutorial ? 'drag' : null;
 if (tut) { cells = []; paintDeploy(); coach(T.coachDrag); } else if (op.coachDeploy) coach(T.coachFormation);

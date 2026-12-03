@@ -51,7 +51,7 @@ const ultSeen = new Set(); let lastDomain = null; const DOMAIN_GAP = 15;
 let totOff = true, on = false, sk = null, ul = null, tot = null, clock = 0, feathers = [], shading = false, whiteT = 0, whiteA = 0.4, cam = null, banAnim = null, nameTex = null, bandTex = null;
 const L = createLayers({ low: () => FX.low() });
 if (!document.getElementById('fm-show-css')) { const st = document.createElement('style'); st.id = 'fm-show-css'; st.textContent = SHOW_CSS; document.head.appendChild(st); }
-root.insertAdjacentHTML('beforeend', `<div class="fm-sb"><img alt=""><div><small></small><b></b></div></div><div class="fm-total"><small>${T.total}</small><b>0</b></div><div class="fm-skip">${T.showSkip}</div>`);
+root.insertAdjacentHTML('beforeend', `<div class="fm-sb"><div><small></small><b></b></div></div><div class="fm-total"><small>${T.total}</small><b>0</b></div><div class="fm-skip">${T.showSkip}</div>`);
 const elBan = root.querySelector('.fm-sb'), elTot = root.querySelector('.fm-total'), elNum = elTot.querySelector('b'), elLab = elTot.querySelector('small');
 const LAZY = new Set(['skill', 'ult', 'win', 'down']), missing = new Set(), BASE = 'assets/show/';
 let index = null; const domBlob = {};
@@ -241,7 +241,7 @@ G.translate(cam.x, cam.y); G.scale(k, k); G.translate(-cam.x, -cam.y);
 }
 function banner(u, name, short = false) {
 elBan.classList.toggle('sm', short);
-elBan.querySelector('img').src = V.portraitOf(u.id) ?? ''; elBan.querySelector('small').textContent = V.nameOf(u); elBan.querySelector('b').textContent = name;
+{ const src = V.portraitOf(u.id); let im = elBan.querySelector('img'); if (!src) im?.remove(); else { if (!im) { im = document.createElement('img'); im.alt = ''; elBan.prepend(im); } im.src = src; } }  elBan.querySelector('small').textContent = V.nameOf(u); elBan.querySelector('b').textContent = name;
 const a = SHOW_TIME.banIn, s = short ? SHOW_TIME.banStayShort : SHOW_TIME.banStay, D = a + s + SHOW_TIME.banOut, far = { opacity: 0, transform: 'translateX(-120px)' }, here = { opacity: 1, transform: 'translateX(0)' };
 banAnim?.cancel(); banAnim = elBan.animate?.([{ ...far, easing: 'ease-out' }, { ...here, offset: a / D }, { ...here, offset: (a + s) / D, easing: 'ease-in' }, far], { duration: (D * 1000) / V.speed() }) ?? null;
 }

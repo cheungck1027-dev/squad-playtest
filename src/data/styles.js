@@ -56,7 +56,7 @@ spread: [0.9, 1.1],
 formula: {
 id: 'formula',
 name: '術式',
-summary: '定時在前方路面放置術式陣，敵人踩過時 HP 立即減半。',
+summary: '定時在前方放置術式陣，敵人踏入時生命立即減半。',
 implemented: true,
 params: {
 interval: 5,

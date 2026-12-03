@@ -137,7 +137,7 @@ const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 const audio = createAudio({ volume: o.volume ?? (() => 1) }); audio.setMuted(!!o.muted);
 const cv = el('canvas'); cv.setAttribute('aria-label', TEXT.wall);
 const hud = el('div', 'df-hud', `
-    <div class="df-top"><div class="df-stage"><b></b><small><span data-df="clock">0:00</span> · <span data-df="wave"></span></small></div>
+    <div class="df-top"><div class="df-stage"><b></b><small><span data-df="clock">0:00</span>・<span data-df="wave"></span></small></div>
       <button class="df-bead" type="button" data-df="speed" aria-label="${TEXT.speed}">×1</button>${o.muteButton ? `<button class="df-bead" type="button" data-df="mute"></button>` : ''}<button class="df-bead" type="button" data-df="pause" aria-label="${TEXT.pause}">${dfIcon('pause')}</button></div>
     <div class="df-bars"><div class="df-xp"><span data-df="lv">Lv 1</span><i><b></b></i></div><div class="df-wall"><span>${TEXT.wall}</span><i><b></b><u></u></i><em></em></div><div class="df-boss" hidden><span>${TEXT.boss}</span><i><b></b></i></div></div>
     <div class="df-banner" aria-live="polite"></div><div class="df-edge"></div><div class="df-warn">${TEXT.near}</div>

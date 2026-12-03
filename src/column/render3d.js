@@ -1607,7 +1607,7 @@ ctx.fillStyle = 'rgba(46,38,30,.95)'; ctx.fill(); ctx.fillStyle = g; ctx.fill();
 if (im?.complete && im.naturalWidth) { const sh = im.naturalHeight * (who.cutin?.[1] ?? 0.3), sy = im.naturalHeight * (who.cutin?.[0] ?? 0.012), sc = Math.max(W * 0.62 / im.naturalWidth, bh / sh); ctx.drawImage(im, 0, sy, im.naturalWidth, sh, W * 0.62 - im.naturalWidth * sc / 2, y0, im.naturalWidth * sc, sh * sc); }
 ctx.restore();
 }
-const label = bu.full ? `${CHAIN_STAGES[who.chain].label} · ${who.leader ? COLUMN_TEXT.burstFull(who.burst.name) : who.burst.name.replace(/^.* · /, '')}` : COLUMN_TEXT.burstSolo(who.burst.name), y = y0 + bh * 0.8;
+const label = bu.full ? `${CHAIN_STAGES[who.chain].label} · ${who.leader ? COLUMN_TEXT.burstFull(who.burst.name) : who.burst.name.replace(/^.*[・·]\s*/, '')}` : COLUMN_TEXT.burstSolo(who.burst.name), y = y0 + bh * 0.8;
 ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate((1 - slide) ** 2 * -W * 0.6, 0);
 ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
 ctx.font = `italic 800 ${11 * u}px sans-serif`; ctx.fillStyle = '#6ff2e6'; ctx.fillText(bu.full ? `C H A I N  ${seg + 1} / ${order.length}` : 'B U R S T', 14 * u, y - 26 * u);
