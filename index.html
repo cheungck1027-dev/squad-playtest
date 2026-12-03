@@ -122,7 +122,7 @@ addEventListener('error', function (ev) {
 });
 addEventListener('unhandledrejection', function (ev) { if (window.__booted) { if (ev && ev.reason instanceof Error && !harmless(ev.reason)) crashed(ev.reason); } else loadFailed(); });
 </script>
-<script>window.__BUILD="dd5cb8bc89"</script>
+<script>window.__BUILD="0dbcef4ed6"</script>
 <script>// Inlined into the published HTML so a cached launch screen can check the server before loading any game code.
 function startVerifiedGame(bundle, integrity) {
   const gate = document.getElementById('version-check');
@@ -181,17 +181,50 @@ function startVerifiedGame(bundle, integrity) {
     });
   }
 
+  // 103 乙7：離線時不可以被版本檢查鎖死。
+  // - 遊戲已啟動：回前景／恢復連線只在背景靜默檢查；確認有新版才打開對話框更新（連線正常時一定更新到最新版）；沒網絡甚麼都不彈。
+  // - 冷啟動連不上：本機已有這個版本的 Service Worker（核心快取）就直接載入本機版本，出一條「目前為離線模式」提示；沒有快取才顯示原本的提示。
+  const cachedRelease = () => !!worker?.controller && worker.controller.scriptURL === new URL('./sw.js?v=' + window.__BUILD, location.href).href;
+  function offlineNote() {
+    const note = document.createElement('div');
+    note.textContent = '目前為離線模式';
+    note.setAttribute('role', 'status');
+    note.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:2147483000;padding:6px 14px;border-radius:999px;background:rgba(20,18,24,.86);color:#F5EFE6;font:600 13px/1.4 sans-serif;pointer-events:none';
+    document.body?.append(note);
+    setTimeout(() => note.remove?.(), 4000);
+  }
+
   async function check(manual = false) {
     if (busy) return;
     busy = true;
-    retry.hidden = true;
-    status.textContent = '正在檢查遊戲版本…';
-    if (!gate.open) gate.showModal();
-    let installing = false;
+    const quiet = started && !manual;
+    if (!quiet) {
+      retry.hidden = true;
+      status.textContent = '正在檢查遊戲版本…';
+      if (!gate.open) gate.showModal();
+    }
+    let installing = false, latest;
     try {
-      const latest = await latestBuild();
+      try { latest = await latestBuild(); } catch (error) {
+        if (quiet) return;
+        if (!started && cachedRelease()) {
+          status.textContent = '正在載入遊戲…';
+          await loadBundle();
+          started = true;
+          gate.close();
+          offlineNote();
+          return;
+        }
+        throw error;
+      }
       const url = new URL('./sw.js?v=' + latest, location.href).href;
       const hasController = !!worker?.controller;
+      if (quiet && latest === window.__BUILD && (!hasController || worker.controller.scriptURL === url)) return;
+      if (quiet) {
+        retry.hidden = true;
+        status.textContent = '正在檢查遊戲版本…';
+        if (!gate.open) gate.showModal();
+      }
       if (hasController && worker.controller.scriptURL !== url) {
         installing = true;
         status.textContent = '正在更新遊戲…';
@@ -223,18 +256,19 @@ function startVerifiedGame(bundle, integrity) {
     } catch {
       status.textContent = installing ? '更新未完成，請連線後再試。' : '未能確認最新版本，請檢查網絡後再試。';
       retry.hidden = false;
+      if (!gate.open) gate.showModal();
     } finally { busy = false; }
   }
 
   gate.addEventListener('cancel', ev => ev.preventDefault());
   gate.addEventListener('keydown', ev => ev.stopPropagation());
   retry.addEventListener('click', () => check(true));
-  addEventListener('online', () => { if (gate.open) check(true); });
+  addEventListener('online', () => { if (gate.open) check(true); else if (started) check(); });
   addEventListener('pageshow', ev => { if (ev.persisted) check(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   check();
 }
 
-startVerifiedGame("app.js?v=dd5cb8bc89", "sha256-HPcpYYVHDdbf/bJIhfDDECrF2puqFRaNeCwMvx8Moh8=");</script>
+startVerifiedGame("app.js?v=0dbcef4ed6", "sha256-+vrMqEEJ7lSoOaH4yKPHy9rHmimB4F4Fl35NfPDSQd8=");</script>
 </body>
 </html>
