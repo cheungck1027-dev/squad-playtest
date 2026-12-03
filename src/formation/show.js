@@ -356,7 +356,7 @@ return true;
 }
 function liteUlt(u, e, a) {
 sk = null; moves.clear(); banAnim?.cancel(); idle(a); for (const st of states.values()) if (st !== a && (st.name === 'skill' || st.name === 'ult')) idle(st);
-if (ul && !ul.back) L.drop('domain'); sweep(0);
+if (ul && !ul.back) { L.drop('domain'); root.classList.remove('fm-dom'); V.duck?.(false); nameTex = null; } sweep(0);
 const key = `${u.id}-ult`, ally = e?.kind === 'mend' || e?.kind === 'aegis'; L.prepare(key); L.prepareDecal(u.id);
 ul = { lite: true, u, t: 0, D: LITE.total, impacted: false, back: true, hit: null, nums: [], ally, mv: L.move(), hold: 0, held: true, fxOk: false };
 { const A = a.M.actions.attack; if (A?.im) { const fps = fpsOf(a, A), at = A.impact?.[A.impact.length - 1] ?? Math.round(A.frames * 0.6); play(a, 'attack', { rate: (at / fps) / LITE.cut, after: { at, rate: 1 } }); } }
