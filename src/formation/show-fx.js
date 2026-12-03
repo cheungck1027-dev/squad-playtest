@@ -1,6 +1,7 @@
 import { table } from '@ns/src/data/characters/index.js';
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (x) => Math.max(0, Math.min(1, x));
 export const LIGHT_LAYERS = 2, LIGHT_MAX = 0.72;
+export const LIGHT_BUDGET = 0.3;
 export const FX_LOOK = table((c) => c.fight?.particles);
 const WHITE = { c: '255,255,255', c2: '255,240,200', shapes: ['spark'], g: 300 };
 export const lookOf = (id) => FX_LOOK[id] ?? WHITE;
@@ -8,7 +9,7 @@ export const FX_CAP = 60;
 export const TELE = { edge: 0.75, mid: [0.14, 0.22], wave: 40, waveA: 0.35, sweep: 0.22, ring0: 0.35, ring: 0.24 };
 export function createLayers(o) {
 const low = () => !!o.low?.(), BASE = o.base ?? 'assets/show/';
-let st = 0, meta = null;
+let st = 0, meta = null, lastCov = 0, lastK = 1;
 const sheets = {}, decals = {};
 const plays = [], marks = [], teles = [];
 const pool = Array.from({ length: 96 }, () => ({ on: false, life: 0, max: 1, x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0, size: 2, shape: 'spark', color: '255,255,255', rot: 0, vr: 0, wob: 0, x0: 0, y0: 0, tx: 0, ty: 0, suck: false, tag: 0 }));
@@ -135,8 +136,11 @@ if (q < 1) { const e = (TELE.ring0 + (1 - TELE.ring0) * q) * s; G.globalAlpha = 
 G.globalAlpha = 1;
 }
 }
-function drawTop(G, space = 'board') {
+function drawTop(G, space = 'board', extra = 0) {
 const stack = new Map();
+let cov = 0; const SA = Math.max(1, (G.canvas?.clientWidth || 390) * (G.canvas?.clientHeight || 844));
+if (meta) for (const it of plays) { if (it.space !== space || (it.comp ?? 'lighter') !== 'lighter' || !it.S.im) continue; const f0 = (st - it.hitAt) * meta.fps + it.S.peak; if (f0 < 0 || f0 >= it.S.frames) continue; cov += Math.min(1, it.w * (it.h || it.w) / SA) * Math.min(it.cap, LIGHT_MAX) * Math.max(1, Math.min(2, it.gain ?? 1)); }
+const tot = cov + extra, lk = tot > LIGHT_BUDGET ? LIGHT_BUDGET / tot : 1; lastCov = cov; lastK = lk;
 for (const it of plays) {
 if (it.space !== space || !meta) continue;
 const add = (it.comp ?? 'lighter') === 'lighter', cell = `${Math.round(it.x / 80)},${Math.round(it.y / 80)}`;
@@ -147,12 +151,12 @@ const im = it.S.im; if (!im) continue;
 let f = Math.floor(f0); if (low()) f -= f % 2;
 const c = meta.cell, sx = (f % it.S.cols) * c, sy = Math.floor(f / it.S.cols) * c, h = it.h || it.w;
 G.save(); G.globalCompositeOperation = it.comp ?? 'lighter'; G.translate(it.x, it.y); if (it.rot) G.rotate(it.rot); if (it.flip) G.scale(-1, 1);
-const a1 = add ? Math.min(it.cap, LIGHT_MAX) : it.cap; G.globalAlpha = a1;
+const a1 = add ? Math.min(it.cap, LIGHT_MAX) * lk : it.cap; G.globalAlpha = a1;
 G.drawImage(im, sx, sy, c, c, -it.w / 2, -h / 2, it.w, h);
-if (it.gain > 1) { const a2 = add ? Math.min(Math.min(1, it.gain - 1) * it.cap, LIGHT_MAX - a1) : Math.min(1, it.gain - 1) * it.cap; if (a2 > 0.01) { G.globalAlpha = a2; G.drawImage(im, sx, sy, c, c, -it.w / 2, -h / 2, it.w, h); } }
+if (it.gain > 1) { const a2 = add ? Math.min(Math.min(1, it.gain - 1) * it.cap, LIGHT_MAX - a1 / lk) * lk : Math.min(1, it.gain - 1) * it.cap; if (a2 > 0.01) { G.globalAlpha = a2; G.drawImage(im, sx, sy, c, c, -it.w / 2, -h / 2, it.w, h); } }
 G.restore();
 }
-G.save(); G.globalCompositeOperation = 'lighter';
+G.save(); G.globalCompositeOperation = 'lighter'; G.globalAlpha = lk;
 for (const p of pool) if (p.on && p.life >= 0) drawPart(G, p);
 G.restore();
 }
@@ -161,7 +165,7 @@ function clear() { plays.length = 0; marks.length = 0; teles.length = 0; for (co
 const memoryList = () => { const out = {}; for (const [k, S] of Object.entries(sheets)) if (S.im) out[`fx/${k}`] = Math.round(S.im.width * S.im.height * 4 / 104857.6) / 10; for (const [k, D] of Object.entries(decals)) if (D.im) out[`decal/${k}`] = Math.round(D.im.width * D.im.height * 4 / 104857.6) / 10; return out; };
 const bytes = () => { let n = 0; for (const S of Object.values(sheets)) if (S.im) n += S.im.width * S.im.height * 4; for (const D of Object.values(decals)) if (D.im) n += D.im.width * D.im.height * 4; return n; };
 return { load, prepare, prepareDecal, ready, move, charge, burst, sparks, play, mark, tele, update, drawGround, drawTop, drop, clear, memoryList, bytes,
-get st() { return st; }, has: (key) => !!sheets[key], count: () => pool.filter((p) => p.on).length, sheetsHeld: () => Object.values(sheets).filter((S) => S.im).length, plays, marks, teles };
+get st() { return st; }, get cov() { return lastCov; }, get lk() { return lastK; }, has: (key) => !!sheets[key], count: () => pool.filter((p) => p.on).length, sheetsHeld: () => Object.values(sheets).filter((S) => S.im).length, plays, marks, teles };
 }
 
 //# sourceURL=src/formation/show-fx.js

@@ -5,7 +5,7 @@ import { weakTo } from '@ns/src/data/elements.js';
 import { FORM97 } from '@ns/src/data/form97.js';
 import { enemyCard, enemyInfo } from '@ns/src/meta/enemy97.js';
 import { STATUS_MAX, STATUS_SIZE, statusIcon, statusOf } from '@ns/src/formation/status-icons.js';
-import { bonuses, castUlt, createBattle, posOf, recommend, runToEnd, setFocus, step, timeLeft, unitOf } from '@ns/src/formation/rules.js';
+import { bonuses, castUlt, createBattle, isRanged, posOf, recommend, runToEnd, setFocus, step, timeLeft, unitOf } from '@ns/src/formation/rules.js';
 import { loadAssets } from '@ns/src/defense/assets.js';
 import { drawPose, loadRig } from '@ns/src/defense/rig.js';
 import { createUnitAnim } from '@ns/src/formation/anim.js';
@@ -17,6 +17,7 @@ import { ENEMY_FX, ULT_FX } from '@ns/src/formation/ults.js';
 import { lookOf } from '@ns/src/data/weapon-look.js';
 import { drawCast, drawShot } from '@ns/src/ui/weapon-fx.js';
 import { createShow } from '@ns/src/formation/show.js';
+import { LIGHT_BUDGET } from '@ns/src/formation/show-fx.js';
 import { ultPath } from '@ns/src/formation/ult-path.js';
 import { dlg98Css, dlg98Row } from '@ns/src/ui/dialog98.js';
 import { BODY_W, LAYOUT, nearest, place as layPlace, solve as laySolve } from '@ns/src/formation/layout.js';
@@ -260,6 +261,7 @@ foes: (u) => s.units.filter((x) => x.alive && x.side !== u.side), stepOnce: () =
 push: (uid, dir, amp = 0.5) => anim.set(uid, { type: 'push', t0: time, len: 0.4, dir, amp, lean: 0.16 }), mates: (u) => s.units.filter((x) => x.alive && x.side === u.side), paint: (G, u, x, y, h) => paintTo(G, u, x, y, h, { flip: u.facing < 0 }), cutin: () => o.cutin?.() ?? true, shade: (G, u, x, y, h, color, alpha, spread) => shade(G, u, x, y, h, color, alpha, spread),
 proj: (x, y) => proj(x, y), tip: (u) => tip(u), ruleT: () => s?.t ?? 0, acc: () => acc, calm: () => !(o.shake?.() ?? !reduced),
 snap: (cv2, u, h, color) => snap(cv2, u, h, color),
+units: () => s?.units ?? [],
 ultMode: () => o.ultMode?.() ?? (o.cutin?.() === false ? 'lite' : 'first'), freeze: (ids, sec) => { for (const id of ids) frozen.set(id, Math.max(frozen.get(id) ?? 0, time + sec / speed)); }, liteCut: (u, d) => cutinLite(u, d),
 fixed: () => fixedView(),
 portraitOf: (id) => o.portraitOf?.(id) ?? '', nameOf: (u) => nameOf(u), speed: () => speed, sfx: (n) => opts.sfx?.(n, { tempo: speed }), duck: (on) => opts.duck?.(on) });
@@ -546,6 +548,7 @@ if (dy !== was) { c.dataset.dy = String(dy); c.style.transform = dy ? `translate
 }
 function paintHud() {
 if (!s) return;
+coachDodge();
 {
 const C = s.chain, left = C ? C.until - s.t : 0, ready = phase === 'fight' && s.fixed && C && left > 0 && C.n < 3 && !SH.busy() && s.units.some((u) => u.side === 'hero' && u.alive && u.energy >= ENERGY.max), el = Q('.fm-chain');
 root.classList.toggle('fm-chainon', !!ready); el.classList.toggle('on', !!ready);
@@ -568,7 +571,6 @@ b.classList.toggle('full', full && !s.autoUlt); b.classList.toggle('dead', !u.al
 if (full && !s.autoUlt && opts.coachUlt && !coached && !banUp()) { coached = true; coach(T.coachUlt, 'ult'); point(b); }
 }
 Q('[data-auto]').classList.toggle('on', !!s.autoUlt); Q('[data-speed]').textContent = T.speed(speed);
-coachDodge();
 }
 const tip = (u) => {
 const pp = posOf(u, acc), p = proj(pp.x, pp.y), h = heightOf(u, p.k), ua = uaOf(u), R = ua && rigOf(u.id), m = ua?.tip?.();
@@ -743,7 +745,7 @@ for (const u of s?.units ?? []) if (u.side === 'enemy') { const p = layPlace(u.x
 g.globalAlpha = 1;
 if (drag?.moved) {
 const cs = cells.map((c) => (c.id === drag.id && drag.over ? { ...c, x: drag.over.x, y: drag.over.y } : c)), at = (c) => layPlace(c.x, c.y, W, H), pairs = [];
-for (const a of cs) for (const b of cs) if (a.id < b.id) { const ga = FORM_HEROES[a.id]?.role === 'guard', gb = FORM_HEROES[b.id]?.role === 'guard'; if ((ga || gb) && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1) pairs.push([a, b]); else if (a.x === b.x && (FORM_HEROES[a.id]?.range ?? 1) >= 2 && (FORM_HEROES[b.id]?.range ?? 1) >= 2) pairs.push([a, b]); }
+for (const a of cs) for (const b of cs) if (a.id < b.id) { const ga = FORM_HEROES[a.id]?.role === 'guard', gb = FORM_HEROES[b.id]?.role === 'guard'; if ((ga || gb) && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1) pairs.push([a, b]); else if (a.x === b.x && isRanged(a.id) && isRanged(b.id)) pairs.push([a, b]); }
 g.save(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,214,120,.95)'; g.setLineDash([8, 6]); g.lineDashOffset = -time * 40;
 for (const [a, b] of pairs) { const p = at(a), q = at(b); g.beginPath(); g.moveTo(p.x, p.y - 4); g.lineTo(q.x, q.y - 4); g.stroke(); }
 g.restore();
@@ -917,7 +919,12 @@ if (u.alive && u.shield && u.shield.until !== Infinity) { const b = { x, y: y - 
 else if (!FX.sprite(g, 'shield-hex', b.x, b.y, h * 1.15, h * 1.15, pulse)) { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(140,190,255,${pulse * 2})`; g.lineWidth = 2; g.beginPath(); g.ellipse(b.x, b.y, h * 0.42, h * 0.55, 0, 0, TAU); g.stroke(); g.restore(); } }
 if (u.alive && u.taunt > (s?.t ?? 0)) { const ty = y - h * off.scale - 22 - Math.abs(Math.sin(time * 5)) * 4, r = geo().colW * 0.13; g.save(); g.fillStyle = '#E8343A'; g.strokeStyle = '#FFE9E0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, ty - r * 1.3); g.lineTo(x + r, ty); g.lineTo(x, ty + r * 1.3); g.lineTo(x - r, ty); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#FFF'; g.font = `900 ${Math.round(r * 1.5)}px sans-serif`; g.textAlign = 'center'; g.fillText('!', x, ty + r * 0.55); g.restore(); }
 if (!u.alive || phase !== 'fight') return;
-const top = y - h * off.scale, bw = geo().colW * 0.7 * p.k, bx = x - bw / 2, by = top - 5;
+barQ.push(u, x, y - h * off.scale, geo().colW * 0.7 * p.k);
+}
+const barQ = [];
+function drawBars() { for (let i = 0; i < barQ.length; i += 4) drawBar(barQ[i], barQ[i + 1], barQ[i + 2], barQ[i + 3]); barQ.length = 0; }
+function drawBar(u, x, top, bw) {
+const bx = x - bw / 2, by = top - 5;
 g.fillStyle = 'rgba(14,10,22,.72)'; g.fillRect(bx - 1, by - 1, bw + 2, 5);
 g.fillStyle = u.side === 'hero' ? '#8BE08B' : '#FF8A7A'; g.fillRect(bx, by, bw * Math.max(0, u.hp / u.max), 3);
 if (u.side === 'enemy' && u.el) elBadge(g, u.el, bx - 14, by - 4.5, 12);
@@ -1006,7 +1013,7 @@ if (!grounded) SH.ground(g);
 if (fixedView()) drawFore();
 if (s?.focus && phase === 'fight') drawReticle(dt);
 FX.drawDim(g, W, H);
-drawFx(dt); SH.top(g); FX.draw(g);
+drawFx(dt); SH.top(g); { const fc = FX.cov(); FX.draw(g, SH.on ? SH.layers.lk : fc > LIGHT_BUDGET ? LIGHT_BUDGET / fc : 1); } drawBars();
 g.restore();
 SH.overlay(g);
 FX.drawNums(g);

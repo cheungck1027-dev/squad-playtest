@@ -12,6 +12,8 @@ export const MOVE = { dash: 0.11, front: 62, ghostGap: 0.03, ghosts: 3, ghostA: 
 export const MELEE = CHARS.filter((c) => c.fight?.show?.dash).map((c) => c.id);
 const SHOW_OF = table((c) => c.fight?.show);
 export const LUNGE = { front: 50, out: 0.09, hold: 0.05, back: 0.12, max: 2, lean: 0.12 };
+export const BOARD_ULT = { comp: 'screen', cap: 0.5 };
+export const WARM = { at: 85, every: 0.25 };
 export const DOMAIN = { tint: 0.5, hit: 0.85, hitT: 0.07, fx: 0.65, band: 104, stroke: 3, nameIn: 0.14, name0: 1.35 };
 export const LIGHT = { ring: 0.65, core: 0.75, fx: 0.85, fxTate: 0.62 };
 export const WHITE = { all: 0.35, kiri: 0.25, enter: 0.35, enterT: 0.06 };
@@ -95,8 +97,18 @@ G.restore(); return true;
 }
 function prepare(id, name) {
 const A = sheets[id]?.actions[name]; if (A) ensure(A);
-if (name === 'ult' && domBlob[id] && !img[`domain-${id}`]) { img[`domain-${id}`] = false; Promise.resolve(domBlob[id]).then(decode).then((im) => { if (ul?.u.id === id && !ul.back) img[`domain-${id}`] = im; else { im?.close?.(); img[`domain-${id}`] = null; } }); }
+if (name === 'ult' && domBlob[id] && img[`domain-${id}`] == null) { img[`domain-${id}`] = false;  Promise.resolve(domBlob[id]).then(decode).then((im) => { if ((ul?.u.id === id && !ul.back) || warmId === id) img[`domain-${id}`] = im; else { im?.close?.(); img[`domain-${id}`] = null; } }); }
 }
+let warmId = null, warmAt = 0;
+const domainNext = (id) => !V.fixed() || !(V.ultMode() === 'lite' || V.speed() >= 3 || (V.ultMode() === 'first' && (ultSeen.has(id) || (lastDomain !== null && V.ruleT() - lastDomain < DOMAIN_GAP))));
+function warm() {
+if (!on || (ul && !ul.back) || clock - warmAt < WARM.every) return; warmAt = clock;
+let best = null; for (const u of V.units?.() ?? []) if (u.side === 'hero' && u.alive && u.energy >= WARM.at && domBlob[u.id] && sheets[u.id] && (!best || u.energy > best.energy) && domainNext(u.id)) best = u;
+const id = best?.id ?? null;
+if (warmId && warmId !== id) { const k = `domain-${warmId}`; img[k]?.close?.(); img[k] = null; warmId = null; }
+if (id) { warmId = id; prepareDomain(id); }
+}
+function prepareDomain(id) { const k = `domain-${id}`; if (img[k] != null) return; img[k] = false; Promise.resolve(domBlob[id]).then(decode).then((im) => { if (warmId === id || (ul?.u.id === id && !ul.back)) img[k] = im; else { im?.close?.(); img[k] = null; } }); }
 const memoryList = () => { const o = {}; for (const [id, M] of Object.entries(sheets)) for (const [k, A] of Object.entries(M.actions)) { if (A.im) o[`${id}/${k}`] = Math.round(A.im.width * A.im.height * 4 / 104857.6) / 10; if (A.sil) o[`${id}/${k}·邊`] = Math.round(A.sil.width * A.sil.height * 4 / 104857.6) / 10; } for (const [k, im] of Object.entries(img)) if (im) o[k] = Math.round(im.width * im.height * 4 / 104857.6) / 10; return Object.assign(o, L.memoryList()); };
 const memory = () => { let n = 0; for (const M of Object.values(sheets)) for (const A of Object.values(M.actions)) { if (A.im) n += A.im.width * A.im.height * 4; if (A.sil) n += A.sil.width * A.sil.height * 4; } for (const im of Object.values(img)) if (im) n += im.width * im.height * 4; for (const s of ghosts) if (s.cv) n += s.cv.width * s.cv.height * 4; if (nameTex) n += nameTex.c.width * nameTex.c.height * 4; return Math.round((n + L.bytes()) / 104857.6) / 10; };
 const actOf = (M, name) => { const A = M.actions[name]; if (A?.im) return A; if (A?.blob && !A.keep) { ensure(A); return A; } if (A) ensure(A); const F = M.actions[FALL[name]]; return F?.im ? F : null; };
@@ -234,7 +246,7 @@ else { const p = clamp(m.t / MOVE.jump); o.dx = m.dx * (1 - p); o.dy = m.dy * (1
 return o;
 }
 function drawGhosts(G) { for (const s of ghosts) if (s.on && s.cv) { G.globalAlpha = MOVE.ghostA * (1 - s.t / MOVE.ghostLife); G.drawImage(s.cv, s.x - s.w / 2, s.y - s.h * 0.9, s.w, s.h); } G.globalAlpha = 1; }
-function camStart(x, y, k) { if (!V.calm()) cam = { x, y, k, t: 0 }; }
+function camStart(x, y, k) { if (!V.calm()) cam = { x: Math.max(V.W() * 0.3, Math.min(V.W() * 0.7, x)), y, k, t: 0 }; }
 function camera(G) {
 if (!cam) return; const t = cam.t, q = clamp((t - MOVE.camIn - MOVE.camHold) / MOVE.camOut), p = t < MOVE.camIn ? ease(t / MOVE.camIn) : 1 - q * q * (3 - 2 * q), k = 1 + (cam.k - 1) * p;
 G.translate(cam.x, cam.y); G.scale(k, k); G.translate(-cam.x, -cam.y);
@@ -374,7 +386,7 @@ if (!ul?.lite || ul.impacted) return; {
 ul.impacted = true; FX.shake(MOVE.shake, MOVE.shakeT);
 const us = (ul.ally ? V.mates(ul.u) : V.foes(ul.u)).map((x) => V.body(x)), W = V.W(), H = V.H();
 const c = us.length ? { x: us.reduce((m, b) => m + b.x, 0) / us.length, y: us.reduce((m, b) => m + b.y, 0) / us.length } : { x: W * 0.72, y: H * 0.55 };
-const key = `${ul.u.id}-ult`, p = { space: 'board', x: c.x, y: c.y, w: W * 1.15, cap: DOMAIN.fx, flip: ul.ally ? false : (ul.u.facing || 1) < 0, ...(SHOW_OF[ul.u.id]?.boardFx ?? {}) };
+const key = `${ul.u.id}-ult`, p = { space: 'board', x: c.x, y: c.y, w: W * 1.15, cap: BOARD_ULT.cap, comp: BOARD_ULT.comp, flip: ul.ally ? false : (ul.u.facing || 1) < 0, ...(SHOW_OF[ul.u.id]?.boardFx ?? {}) };
 if (L.ready(key)) L.play(key, { ...p, hitAt: L.st }); else ul.wantFx = { key, p, t: ul.t };
 FX.ring(c.x, c.y + H * 0.05, W * 0.6, '255,255,255', { max: 0.45, width: 5, sq: 0.36, alpha: LIGHT.ring }); L.burst(ul.mv, ul.u.id, c.x, c.y, W * 0.25, 24);
 if (us.length) L.mark(ul.u.id, c.x, c.y + H * 0.06, V.geo().colW * 3.2, SHOW_TIME.decal);
@@ -414,7 +426,7 @@ return true;
 }
 function sweep(age) { for (const M of Object.values(sheets)) for (const A of Object.values(M.actions)) if ((A.im || A.busy) && !A.keep && clock - (A.wantAt ?? 0) >= age) { let used = false; for (const st of states.values()) if (st.A === A) { used = true; A.wantAt = clock; break; } if (!used) { if (A.busy) A.busy.then(() => { let u2 = false; for (const st of states.values()) if (st.A === A) u2 = true; if (!u2) release(A); }); else release(A); } } }
 function frame(rdt, dt) {
-clock += dt;
+clock += dt; warm();
 sweep(1);
 if (tot) {
 if (tot.pop) { tot.pop = false; elNum.animate?.([{ transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 90 / V.speed(), easing: 'ease-out' }); }
@@ -547,9 +559,9 @@ if (t > D - o) { const h = o / 2, d = 0.85 * (t < D - h ? (t - (D - o)) / h : 1 
 if (a > 0.01) { G.fillStyle = `rgba(255,253,246,${clamp(a)})`; G.fillRect(0, 0, V.W(), V.H()); }
 }
 function begin(flag, ids = []) { on = !!flag; reset(); for (const [id, M] of Object.entries(sheets)) if (!on || !ids.includes(id)) for (const A of Object.values(M.actions)) release(A, true); else for (const A of Object.values(M.actions)) if (A.keep) ensure(A); }
-function reset() { ultSeen.clear(); lastDomain = null; for (const M of Object.values(sheets)) for (const A of Object.values(M.actions)) release(A); for (const k of Object.keys(img)) { img[k]?.close?.(); img[k] = null; } states.clear(); L.clear(); whiteT = 0; sk = null; ul = null; tot = null; cam = null; nameTex = null; moves.clear(); steps.clear(); for (const s of ghosts) { s.on = false; if (s.cv) s.cv.width = s.cv.height = 0; s.cv = null; } elTot.classList.remove('on'); banAnim?.cancel(); root.classList.remove('fm-dom'); }
+function reset() { ultSeen.clear(); lastDomain = null; warmId = null; for (const M of Object.values(sheets)) for (const A of Object.values(M.actions)) release(A); for (const k of Object.keys(img)) { img[k]?.close?.(); img[k] = null; } states.clear(); L.clear(); whiteT = 0; sk = null; ul = null; tot = null; cam = null; nameTex = null; moves.clear(); steps.clear(); for (const s of ghosts) { s.on = false; if (s.cv) s.cv.width = s.cv.height = 0; s.cv = null; } elTot.classList.remove('on'); banAnim?.cancel(); root.classList.remove('fm-dom'); }
 return {
-load, loadStills, still, hasStill: (u) => !!stills[u.id] && !!index?.stills?.[u.id], begin, reset, frame, update, prepare, memory, memoryList, canUlt: (id) => !!sheets[id] && V.cutin(), attack, skill, skillHit, hitSpark, ult, ultHit, onHit, win, tap, draw, drawDomain, overlay, ground: (G) => { if (on) { L.drawGround(G, 'board'); drawGhosts(G); } }, offset, lunge, camera, top: (G) => { if (on) L.drawTop(G, 'board'); }, layers: L,
+load, loadStills, still, hasStill: (u) => !!stills[u.id] && !!index?.stills?.[u.id], begin, reset, frame, update, prepare, memory, memoryList, canUlt: (id) => !!sheets[id] && V.cutin(), attack, skill, skillHit, hitSpark, ult, ultHit, onHit, win, tap, draw, drawDomain, overlay, ground: (G) => { if (on) { L.drawGround(G, 'board'); drawGhosts(G); } }, offset, lunge, camera, top: (G) => { if (on) L.drawTop(G, 'board', FX.cov?.() ?? 0); },  layers: L,
 get on() { return on; }, has: (u) => !!(on && sheets[u.id]?.actions.idle.im), sheets,
 timeK() {  if (!sk || sk.short || V.fixed()) return 1; const e = skEnd(); return sk.t < e ? SHOW_TIME.slow : SHOW_TIME.slow + (1 - SHOW_TIME.slow) * clamp((sk.t - e) / SHOW_TIME.back); },
 dim() { if (!sk) return 0; const e = skEnd(); return (sk.short ? SHOW_TIME.dimShort : SHOW_TIME.dim) * clamp(sk.t / SHOW_TIME.dimIn) * (sk.t < e ? 1 : 1 - clamp((sk.t - e) / SHOW_TIME.back)); },

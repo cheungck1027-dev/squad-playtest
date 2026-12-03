@@ -1,12 +1,14 @@
 const TAU = Math.PI * 2;
 export const FLASH_A = 0.35, FLASH_BIG = 0.06;
 const T_ADV = '克制';
-export const NUM = { gap: 0.055, dx: 26, dy: 14, life: 0.52, fade: 0.14, rise: 34, size: 18, crit: 28, pop: 1.45, popT: 0.095, cap: 12 };
+export const NUM_MERGE = { merge: 0.15, kinds: ['dmg', 'hurt'], push: 3 };
+export const NUM = { gap: 0.055, dx: 26, dy: 22, life: 0.52, fade: 0.14, rise: 34, size: 18, crit: 28, pop: 1.45, popT: 0.095, cap: 12 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 export function createFx(o = {}) {
 const cap = o.cap ?? 300, parts = [], stacks = new Map(), sprites = {};
-const nums = Array.from({ length: NUM.cap }, () => ({ on: false, x: 0, y: 0, text: '', kind: 'dmg', label: '', life: 0, seq: 0, el: 0 }));
-let numSeq = 0, critGrad = null;
+const nums = Array.from({ length: NUM.cap }, () => ({ on: false, x: 0, y: 0, text: '', kind: 'dmg', label: '', life: 0, seq: 0, el: 0, key: null, born: 0 }));
+let numSeq = 0, critGrad = null, numClock = 0;
+let lightK = 1, inDraw = false, covAcc = 0, covLast = 0;
 let shakeT = 0, shakeDur = 0, shakePow = 0, stopT = 0, cam = null, dim = null;
 const low = () => !!o.low?.();
 function add(p) { const max = low() ? cap / 2 : cap; while (parts.length >= max) parts.shift(); p.life = 0; parts.push(p); return p; }
@@ -39,10 +41,15 @@ for (let i = 0; i < (low() ? Math.ceil(n / 2) : n); i++) add({ kind: 'dot', x: x
 const raw = (p) => add(p);
 function number(x, y, text, { kind = 'dmg', key = null, label = '', delay = 0, el = 0 } = {}) {
 let n = 0, wait = delay;
+if (key && !wait && NUM_MERGE.kinds.includes(kind) && /^\d+$/.test(text)) for (const q of nums) if (q.on && q.life > 0 && q.key === key && q.kind === kind && q.el === el && numClock + wait - q.born <= NUM_MERGE.merge && /^\d+$/.test(q.text)) { q.text = String(Number(q.text) + Number(text)); q.born = numClock + wait; if (q.life > 0.06) q.life = 0.06; return; }
 if (key) { const st = stacks.get(key); if (st && st.t > 0) { n = st.n + 1; wait = Math.max(wait, st.next); } stacks.set(key, { n, t: wait + 0.35, next: wait + NUM.gap }); }
 let s = null; for (const q of nums) { if (!q.on) { s = q; break; } if (!s || q.seq < s.seq) s = q; }
-s.on = true; s.seq = ++numSeq; s.x = x + (n ? rnd(-NUM.dx, NUM.dx) : 0); s.y = y - (n % 6) * NUM.dy; s.text = text; s.kind = kind; s.label = label; s.life = -wait; s.el = el;
+s.on = true; s.seq = ++numSeq; s.x = x + (n ? rnd(-NUM.dx, NUM.dx) : 0); s.y = y - (n % 6) * NUM.dy; s.text = text; s.kind = kind; s.label = label; s.life = -wait; s.el = el; s.key = key; s.born = numClock + wait;
+for (let i = 0; i < NUM_MERGE.push && numHit(s); i++) s.y -= NUM.dy;
 }
+const numW = (q) => q.text.length * (q.kind === 'crit' ? NUM.crit : NUM.size) * 0.62;
+const numY = (q) => q.y - (q.life > 0 ? (1 - (1 - q.life / NUM.life) ** 2) * NUM.rise : 0);
+function numHit(s) { const ys = numY(s); for (const q of nums) { if (q === s || !q.on || (q.key != null && q.key === s.key)) continue; if (Math.abs(q.x - s.x) < (numW(q) + numW(s)) / 2 && Math.abs(numY(q) - ys) < NUM.size * 0.95) return true; } return false; }
 function shake(pow, dur) { if (o.shake && !o.shake()) return; if (pow >= shakePow * (shakeT / (shakeDur || 1))) { shakePow = pow; shakeDur = dur; shakeT = dur; } }
 function hitStop(sec) { stopT = Math.max(stopT, sec); }
 function push(x, y, k = 0.07, dur = 0.3) { if (o.shake && !o.shake()) k *= 0.5; cam = { x, y, k, t: 0, dur }; }
@@ -59,27 +66,28 @@ const p = parts[i]; p.life += dt; if (p.life >= p.max) { parts.splice(i, 1); con
 if (p.vx !== undefined) { const d = Math.exp(-(p.drag ?? 0) * dt); p.vx *= d; p.vy = p.vy * d + (p.g ?? 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
 if (p.vr) p.rot = (p.rot ?? 0) + p.vr * dt;
 }
-for (const n of nums) if (n.on) { n.life += ndt; if (n.life >= NUM.life) n.on = false; }
+numClock += ndt; for (const n of nums) if (n.on) { n.life += ndt; if (n.life >= NUM.life) n.on = false; }
 }
 function apply(g, W, H) {
 if (cam) { const p = cam.t / cam.dur, k = 1 + cam.k * Math.sin(Math.min(1, p) * Math.PI) ** 0.8; g.translate(cam.x, cam.y); g.scale(k, k); g.translate(-cam.x, -cam.y); }
 if (shakeT > 0) { const k = shakePow * (shakeT / shakeDur); g.translate((Math.random() * 2 - 1) * k, (Math.random() * 2 - 1) * k * 0.7); }
 }
-function draw(g) {
-const lowQ = low();
+function draw(g, lk = 1) {
+const lowQ = low(); lightK = lk; inDraw = true; covAcc = 0; g.globalAlpha = lk;
 for (const p of parts) {
 const k = p.life / p.max, a = p.fade === false ? 1 : 1 - k;
 if (p.kind === 'smoke') { g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(60,50,60,${0.35 * a})`; g.beginPath(); g.arc(p.x, p.y, p.r * (0.6 + k * 0.8), 0, TAU); g.fill(); continue; }
 g.globalCompositeOperation = 'lighter';
 if (p.kind === 'streak') { const sp = Math.hypot(p.vx, p.vy) || 1, L = Math.min(16, sp * 0.035); g.strokeStyle = `rgba(${p.color},${a})`; g.lineWidth = p.size; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - (p.vx / sp) * L, p.y - (p.vy / sp) * L); g.stroke(); }
 else if (p.kind === 'dot') { g.fillStyle = `rgba(${p.color},${a})`; g.beginPath(); g.arc(p.x, p.y, p.size, 0, TAU); g.fill(); if (p.glow && !lowQ) { g.fillStyle = `rgba(${p.color},${a * 0.25})`; g.beginPath(); g.arc(p.x, p.y, p.size * 3, 0, TAU); g.fill(); } }
-else if (p.kind === 'flash') { if (lowQ && p.r > 80) continue; const a = Math.min(FLASH_A, 1 - k), r = p.r * (0.6 + k * 0.6), gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); gr.addColorStop(0, `rgba(${p.color},${a})`); gr.addColorStop(1, `rgba(${p.color},0)`); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); }
-else if (p.kind === 'ball') { const r = p.r * (0.4 + 0.8 * Math.sqrt(k)), gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); gr.addColorStop(0, `rgba(255,240,200,${a})`); gr.addColorStop(0.4, `rgba(${p.color},${a * 0.9})`); gr.addColorStop(1, `rgba(${p.color},0)`); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); }
+else if (p.kind === 'flash') { if (lowQ && p.r > 80) continue; const a = Math.min(FLASH_A, 1 - k), r = p.r * (0.6 + k * 0.6); covAcc += r * r * 3.14 * a; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); gr.addColorStop(0, `rgba(${p.color},${a})`); gr.addColorStop(1, `rgba(${p.color},0)`); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); }
+else if (p.kind === 'ball') { const r = p.r * (0.4 + 0.8 * Math.sqrt(k)); covAcc += r * r * 3.14 * a; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); gr.addColorStop(0, `rgba(255,240,200,${a})`); gr.addColorStop(0.4, `rgba(${p.color},${a * 0.9})`); gr.addColorStop(1, `rgba(${p.color},0)`); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); }
 else if (p.kind === 'ring') { const r = p.r * (p.grow === false ? 1 : 0.25 + 0.75 * (1 - (1 - k) ** 2)); g.save(); g.translate(p.x, p.y); g.scale(1, p.sq ?? 0.5); if (p.fill) { g.fillStyle = `rgba(${p.color},${0.28 * a})`; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); } g.strokeStyle = `rgba(${p.color},${a * (p.alpha ?? 1)})`; g.lineWidth = (p.width ?? 3) * (1 - k * 0.6) / (p.sq ?? 0.5) * 0.6; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); g.restore(); }
 else if (p.kind === 'cut') { g.save(); g.translate(p.x, p.y); g.scale(p.dir ?? 1, 1); g.rotate(p.rot ?? 0); g.strokeStyle = `rgba(${p.color},${a})`; g.lineWidth = Math.max(1, p.r * 0.12 * (1 - k)); g.beginPath(); g.arc(-p.r * 0.4, 0, p.r, -1.0 + k * 0.5, 0.8 + k * 0.5); g.stroke(); g.restore(); }
-else if (p.kind === 'draw') p.fn(g, k, p);
+else if (p.kind === 'draw') { p.fn(g, k, p); g.globalAlpha = lk; }
 }
-g.globalCompositeOperation = 'source-over';
+g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+inDraw = false; lightK = 1; covLast = covAcc / Math.max(1, (g.canvas?.clientWidth || 390) * (g.canvas?.clientHeight || 844));
 }
 const BURST = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2 + 0.2; return [Math.cos(a), Math.sin(a), i % 2 ? 0.62 : 1]; });
 function drawBurst(g, fs, k) {
@@ -108,11 +116,11 @@ g.globalAlpha = 1;
 function drawDim(g, W, H) { if (!dim) return; const p = dim.t / dim.dur, a = dim.a * (p < 0.2 ? p / 0.2 : p > 0.7 ? (1 - p) / 0.3 : 1); g.fillStyle = `rgba(8,4,16,${a})`; g.fillRect(0, 0, W, H); }
 function sprite(g, name, x, y, w, h, alpha = 1, rot = 0) {
 const im = sprites[name]; if (!im) return false;
-g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(alpha, 0.72); g.translate(x, y); g.rotate(rot);  g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); return true;
+g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(alpha, 0.72) * lightK; if (inDraw) covAcc += Math.abs(w * h) * Math.min(alpha, 0.72); g.translate(x, y); g.rotate(rot);  g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); return true;
 }
 function clear() { parts.length = 0; for (const n of nums) n.on = false; stacks.clear(); shakeT = 0; stopT = 0; cam = null; dim = null; }
 return { sparks, stars, slashHit, explode, ring, flash, rise, raw, number, shake, hitStop, push, darken, update, apply, draw, drawNums, drawDim, sprite, sprites, clear,
-stopped: () => stopT > 0, count: () => parts.length, low, nums };
+stopped: () => stopT > 0, count: () => parts.length, cov: () => covLast, low, nums };
 }
 
 //# sourceURL=src/formation/fx.js
