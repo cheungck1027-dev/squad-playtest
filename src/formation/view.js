@@ -50,6 +50,7 @@ export const FORM_CSS = `
 .fm-bench button{position:relative}.fm-av .el92.tl{left:3px;top:3px}
 .fm-bonus{display:flex;flex-wrap:wrap;gap:2px 8px;min-height:14px;font-size:10.5px;line-height:1.3;font-weight:700;color:#FFE2A0}
 .fm-hint{display:none;margin-top:1px;font:700 10.5px var(--fm-sans);color:#FFE2A0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fm-hint.on{display:block}
+.fm-mo{margin:0 0 4px;font:700 11.5px/1.3 var(--fm-sans);color:#F2D58A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(20,10,5,.9)}.fm-mo[hidden]{display:none}
 .fm-badgetip{display:none;padding:5px 10px;border-radius:8px;font:700 11.5px/1.4 var(--fm-sans);color:#FFF3D0;background:rgba(24,18,36,.88);box-shadow:inset 0 0 0 1px rgba(241,213,142,.6)}.fm-badgetip.on{display:block}
 .fm-bonus.badges{flex-wrap:nowrap;gap:6px;overflow-x:auto;min-height:24px}
 .fm-badge{flex:none;height:24px;padding:0 10px;border:0;border-radius:99px;display:inline-flex;align-items:center;gap:4px;font:700 11px var(--fm-sans);color:#FFE9C4;background:rgba(24,18,36,.62);box-shadow:inset 0 0 0 1px rgba(226,196,140,.45);opacity:.4;pointer-events:auto}
@@ -236,7 +237,7 @@ root.innerHTML = `<canvas></canvas>
       <button class="fm-btn" data-auto type="button">${T.auto}</button><button class="fm-btn" data-speed type="button">${T.speed(1)}</button><button class="fm-btn" data-skip type="button" aria-label="${T.skip}">${icon('skip')}</button></div><div class="fm-pre" hidden></div>
     <div class="fm-clock" hidden></div><div class="fm-wdmg" hidden><small></small><b></b></div><div class="fm-boss" hidden><span></span><div></div></div><div class="fm-word"><b></b><i></i></div>
     <div class="fm-log hide" hidden><button type="button" data-log>${T.logShow}</button></div>
-    <div class="fm-deploy" hidden><div class="fm-elem" hidden></div><div class="fm-info"><div class="grow"><b data-bench></b><small class="fm-hint"></small></div><span data-pow></span></div><div class="fm-badgetip"></div><div class="fm-bonus"></div><div class="fm-bench"></div>
+    <div class="fm-deploy" hidden><div class="fm-elem" hidden></div><div class="fm-mo" hidden></div><div class="fm-info"><div class="grow"><b data-bench></b><small class="fm-hint"></small></div><span data-pow></span></div><div class="fm-badgetip"></div><div class="fm-bonus"></div><div class="fm-bench"></div>
       <div class="fm-acts"><button class="fm-btn" data-rec type="button">${T.recommend}</button><button class="fm-btn" data-clear type="button">${T.clearAll}</button><button class="fm-btn pri pearl" data-go type="button">${T.start}</button></div></div>
     <div class="fm-stip" hidden></div><div class="fm-hud" hidden><div class="fm-bars"><div class="me"></div><div class="foe"></div></div><div class="fm-ults"></div></div>
     <div class="fm-ci"><i class="sw"></i><i class="ln"></i><div class="fr"></div><div class="nm"><b></b></div><div class="who"></div></div><div class="fm-banner"></div><div class="fm-chain"><b></b><i></i></div><div class="fm-lite"><div class="band"><i class="sl"></i><div class="eye"></div><b></b></div></div><div class="fm-chainbar"><b></b><small></small></div><div class="fm-coach"></div><div class="fm-load" hidden><i></i><b></b></div><div class="fm-pz" hidden><div class="fm-pzbox"><h3></h3><p></p><div class="fm-pzacts"></div></div></div>`;
@@ -1062,7 +1063,7 @@ if (op.bgSrc && !side[op.bg]) { root.hidden = false; resize(); Q('.fm-load b').t
 if (op.show) SH.loadStills([...(op.roster ?? []), 'walker', 'runner', 'armor', 'bomber', 'boss']);
 Q('.fm-load').hidden = true; Q('.fm-boss').hidden = true; Q('.fm-wdmg').hidden = true; opts = op; speed = Math.min(op.speed ?? 1, op.speed3 ? 3 : 2); reset(); cells = (op.cells ?? []).map((c) => ({ ...c })); preK = op.presets?.k ?? 0;
 root.hidden = false; resize();
-Q('.fm-title b').textContent = op.title ?? ''; Q('.fm-title small').textContent = op.sub ?? T.mineHalf;
+Q('.fm-title b').textContent = op.title ?? ''; Q('.fm-title small').textContent = op.sub ?? T.mineHalf; { const mo = Q('.fm-mo'); mo.textContent = op.morale ?? ''; mo.hidden = !op.morale; }
 last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 if (op.go) { if (!cells.length) cells = recommend(dedupe(op.roster)); await fight(); return s; }
 phase = 'deploy'; show('deploy'); paintDeploy();
