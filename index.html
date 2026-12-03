@@ -26,7 +26,7 @@
   #version-check{margin:auto;width:min(79vw,300px);padding:24px 16px;border:1px solid #d1b783;border-radius:12px;background:#282738;color:#fff1d4;text-align:center;font:600 16px/1.6 system-ui,sans-serif}
   #version-check::backdrop{background:rgba(35,33,46,.87)}
   #version-check p{margin:0}
-  #version-check button{margin-top:16px;min-height:44px;padding:0 24px;border:1px solid #cfb785;border-radius:6px;background:#3b3744;color:inherit;font:inherit}
+  #version-check button{margin:16px 4px 0;min-height:44px;padding:0 24px;border:1px solid #cfb785;border-radius:6px;background:#3b3744;color:inherit;font:inherit}
   @font-face{font-family:"PG Serif";src:url("assets/fonts/pg-serif.woff2") format("woff2");font-weight:400 900;font-style:normal;font-display:swap}
   #boot{position:absolute;inset:0;margin:auto;width:min(100%,56.25vh);height:100%;container-type:size;pointer-events:none}
   .game-cover,#meta .scr.game-cover{--cover-ink:#fff3df;--cover-line:#e5c995;--cover-side:6.5cqw;--cover-floor:calc(var(--sab,env(safe-area-inset-bottom,0px)) + clamp(14px,3cqh,40px));
@@ -72,7 +72,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<dialog id="version-check" aria-labelledby="version-status"><p id="version-status" role="status" aria-live="polite">正在檢查遊戲版本…</p><button type="button" hidden>重新檢查</button></dialog>
+<dialog id="version-check" aria-labelledby="version-status"><p id="version-status" role="status" aria-live="polite">正在檢查遊戲版本…</p><button type="button" hidden>重新檢查</button><button type="button" data-later hidden>先繼續遊玩</button></dialog>
 <div id="rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M11 18.5h2"/></svg>請把手機轉為直向</div>
 <template id="cover-artwork">
   <img class="cover-art" src="assets/key-visual.webp" alt="" width="1080" height="1910" draggable="false">
@@ -122,11 +122,11 @@ addEventListener('error', function (ev) {
 });
 addEventListener('unhandledrejection', function (ev) { if (window.__booted) { if (ev && ev.reason instanceof Error && !harmless(ev.reason)) crashed(ev.reason); } else loadFailed(); });
 </script>
-<script>window.__BUILD="853b0c1bbe"</script>
+<script>window.__BUILD="5be9034e18"</script>
 <script>// Inlined into the published HTML so a cached launch screen can check the server before loading any game code.
 function startVerifiedGame(bundle, integrity) {
   const gate = document.getElementById('version-check');
-  const status = gate.querySelector('p'), retry = gate.querySelector('button');
+  const status = gate.querySelector('p'), retry = gate.querySelector('button'), later = gate.querySelector('[data-later]');
   const worker = navigator.serviceWorker;
   let busy = false, started = false;
 
@@ -198,6 +198,7 @@ function startVerifiedGame(bundle, integrity) {
     if (busy) return;
     busy = true;
     const quiet = started && !manual;
+    if (later) later.hidden = true;
     if (!quiet) {
       retry.hidden = true;
       status.textContent = '正在檢查遊戲版本…';
@@ -256,6 +257,8 @@ function startVerifiedGame(bundle, integrity) {
     } catch {
       status.textContent = installing ? '更新未完成，請連線後再試。' : '未能確認最新版本，請檢查網絡後再試。';
       retry.hidden = false;
+      // 106 丙1：遊戲已在玩時更新失敗，可以先繼續玩舊版本；下次回到前景（visibilitychange）或恢復連線會再檢查一次。
+      if (later) later.hidden = !started;
       if (!gate.open) gate.showModal();
     } finally { busy = false; }
   }
@@ -263,12 +266,13 @@ function startVerifiedGame(bundle, integrity) {
   gate.addEventListener('cancel', ev => ev.preventDefault());
   gate.addEventListener('keydown', ev => ev.stopPropagation());
   retry.addEventListener('click', () => check(true));
+  later?.addEventListener('click', () => { if (started) gate.close(); });
   addEventListener('online', () => { if (gate.open) check(true); else if (started) check(); });
   addEventListener('pageshow', ev => { if (ev.persisted) check(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   check();
 }
 
-startVerifiedGame("app.js?v=853b0c1bbe", "sha256-vgCksgO6Pyv94/cM+2nkWYdnbtHNNAcHNYdfE+wgVFk=");</script>
+startVerifiedGame("app.js?v=5be9034e18", "sha256-TLaeOkjwHBIlCRZ8HWwaKnU3FjQf2Ua76dD1hqMXFkQ=");</script>
 </body>
 </html>
