@@ -19,6 +19,7 @@ import { drawCast, drawShot } from '@ns/src/ui/weapon-fx.js';
 import { createShow } from '@ns/src/formation/show.js';
 import { LIGHT_BUDGET } from '@ns/src/formation/show-fx.js';
 import { ultPath } from '@ns/src/formation/ult-path.js';
+import { formatCount } from '@ns/src/core/format.js';
 import { dlg98Css, dlg98Row } from '@ns/src/ui/dialog98.js';
 import { BODY_W, LAYOUT, nearest, place as layPlace, solve as laySolve } from '@ns/src/formation/layout.js';
 export const FORM_CSS = `
@@ -213,6 +214,25 @@ const FORM97_CSS = `
 .fm-rn p{margin:0 0 10px;font-size:12px;color:#A99F90}.fm-rn p.err{color:#FF9A8A}
 .fm-rn input{width:100%;box-sizing:border-box;height:40px;padding:0 12px;border:0;border-radius:8px;font:700 16px var(--fm-serif);text-align:center;color:#FFF3D6;background:rgba(0,0,0,.4);box-shadow:inset 0 0 0 1px rgba(201,169,110,.6)}
 .fm-rn .ac{display:flex;gap:10px;margin-top:14px}.fm-rn .ac .fm-btn{flex:1;height:38px}
+/* 113 A3：佈陣頁觸控（真實命中 ≥ 40×40、相鄰 ≥ 8；次像素取整會吃掉 1–2px，所以間距寫 10）：
+   編隊預設鍵和改名鍵高 40（膠囊外觀照舊畫在 ::before，內縮 4px）、整排下移 6px 和頁首隔開（頁首按鈕靠上）；敵方屬性膠囊高 40；陣形徽章高 40（膠囊 28 畫在 ::before）；角色列、底部三鍵、頁首按鈕之間 10px。 */
+.fm-top{gap:10px}.fm-top>:is(.fm-btn,.fm-ec){align-self:flex-start}   /* 標題兩行（每週試煉「第 30 層」＋副標）時頁首變高，按鈕不再跟着置中往下移、貼到編隊列 */
+.fm-pre{top:calc(var(--fm-sat) + 62px);height:40px;gap:10px}
+.fm-pre .pp,.fm-pre .pp.on{position:relative;isolation:isolate;height:40px;background:none;box-shadow:none}
+.fm-pre .pp::before{content:"";position:absolute;left:0;right:0;top:4px;bottom:4px;z-index:-1;border-radius:99px;background:rgba(14,12,18,.78);box-shadow:inset 0 0 0 1px rgba(201,169,110,.45)}
+.fm-pre .pp.on::before{background:#2A2218;box-shadow:inset 0 0 0 1.5px #F2D28B,0 0 10px rgba(242,210,139,.35)}
+.fm-pre .pn{width:40px;height:40px}
+.fm-pchip{top:calc(var(--fm-sat) + 108px)}
+.fm-ec{height:40px}
+.fm-bonus.badges{gap:10px;min-height:40px;align-items:center}
+.fm-badge,.fm-badge.on{position:relative;isolation:isolate;height:40px;background:none;box-shadow:none}
+.fm-badge::before{content:"";position:absolute;left:0;right:0;top:6px;bottom:6px;z-index:-1;border-radius:99px;background:rgba(24,18,36,.62);box-shadow:inset 0 0 0 1px rgba(226,196,140,.45)}
+.fm-badge.on::before{box-shadow:inset 0 0 0 1.5px #F1D58E,0 0 10px rgba(241,213,142,.45)}
+.fm-bench{gap:10px}.fm-bench button{width:clamp(40px,11cqw,44px)}.fm-acts{gap:10px}.fm-acts .fm-btn{height:48px}   /* 113 D5：「開始戰鬥」是珍珠主按鈕，最少 48 高；同一排三顆一樣高 */
+.fm-rn .ac .fm-btn{height:44px}
+/* 113 A3：戰鬥中——五個爆發頭像之間 10px（頭像略收窄，兩邊仍留空）；「紀錄」鍵外觀 26 高照舊，命中範圍用透明 ::after 上下各擴 7px 到 40 */
+.fm-ults{gap:10px}.fm-av{width:min(16.6cqw,70px)}
+.fm-log button{position:relative}.fm-log button::after{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}
 `;
 const TAU = Math.PI * 2;
 const ENEMY_H = { walker: 0.62, runner: 0.42, armor: 0.78, bomber: 0.62, boss: 1.15 };
@@ -380,7 +400,7 @@ function paintDeploy() {
 if (tut === 'drag' && cells.length) { tut = 'rec'; coach(T.coachFormation); }
 preview();
 Q('[data-bench]').textContent = T.bench(cells.length, BOARD.maxUnits);
-const P = opts.powerOf?.(cells), N = (v) => Math.round(v).toLocaleString('en-US'); Q('[data-pow]').innerHTML = P ? (P.rec ? `${T.power} <em class="${P.mine >= P.rec ? 'ok' : 'low'}">${N(P.mine)}</em>・${T.recPower} <em>${N(P.rec)}</em>` : `${T.power} <em>${N(P.mine)}</em>・${T.enemyPower} <em>${N(P.theirs)}</em>`) : '';
+const P = opts.powerOf?.(cells), N = (v) => formatCount(v); Q('[data-pow]').innerHTML = P ? (P.rec ? `${T.power} <em class="${P.mine >= P.rec ? 'ok' : 'low'}">${N(P.mine)}</em>・${T.recPower} <em>${N(P.rec)}</em>` : `${T.power} <em>${N(P.mine)}</em>・${T.enemyPower} <em>${N(P.theirs)}</em>`) : '';
 const B = bonuses(cells), bon = Q('.fm-bonus');
 if (opts.show) {
 bon.className = 'fm-bonus badges'; bon.innerHTML = '';
@@ -556,7 +576,7 @@ if (ready) { el.querySelector('b').textContent = T.chain(C.n + 1); el.style.setP
 if (opts.coachFocus && phase === 'fight' && s.fixed && s.t > 3 && !SH.busy() && !banUp() && !s.focus && s.units.filter((u) => u.alive && u.side === 'enemy').length >= 2) { opts.coachFocus = false; coach(T.coachFocus, 'ult'); opts.onCoach?.('formfocus'); later(2.6, hush); }
 }
 paintChain();
-if (opts.weekly) { const W = Q('.fm-wdmg'); W.hidden = phase !== 'fight'; W.firstChild.textContent = T.wdmg; W.lastChild.textContent = Math.round(s.bossDmg ?? 0).toLocaleString('en-US'); }
+if (opts.weekly) { const W = Q('.fm-wdmg'); W.hidden = phase !== 'fight'; W.firstChild.textContent = T.wdmg; W.lastChild.textContent = formatCount(s.bossDmg ?? 0); }
 const left = timeLeft(s), clock = Q('.fm-clock');
 clock.textContent = `${Math.floor(Math.ceil(left) / 60)}:${String(Math.ceil(left) % 60).padStart(2, '0')}`; clock.classList.toggle('low', left <= 15);
 const sum = (side) => s.units.filter((u) => u.side === side).reduce((a, u) => [a[0] + u.hp, a[1] + u.max], [0, 0]);

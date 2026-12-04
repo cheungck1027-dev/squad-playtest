@@ -105,10 +105,14 @@ function warm() {
 if (!on || (ul && !ul.back) || clock - warmAt < WARM.every) return; warmAt = clock;
 let best = null; for (const u of V.units?.() ?? []) if (u.side === 'hero' && u.alive && u.energy >= WARM.at && domBlob[u.id] && sheets[u.id] && (!best || u.energy > best.energy) && domainNext(u.id)) best = u;
 const id = best?.id ?? null;
+if (!id) return;
 if (warmId && warmId !== id) { const k = `domain-${warmId}`; img[k]?.close?.(); img[k] = null; warmId = null; }
-if (id) { warmId = id; prepareDomain(id); }
+warmId = id; prepareDomain(id);
 }
-function prepareDomain(id) { const k = `domain-${id}`; if (img[k] != null) return; img[k] = false; Promise.resolve(domBlob[id]).then(decode).then((im) => { if (warmId === id || (ul?.u.id === id && !ul.back)) img[k] = im; else { im?.close?.(); img[k] = null; } }); }
+function warmFirst(ids) { const id = ids.find((x) => domBlob[x] && sheets[x] && sheets[x].kind !== 'enemy'); if (id) { warmId = id; prepareDomain(id); } }
+let upCv = null;
+function upload(im) { try { if (!im || !globalThis.document) return; upCv ??= Object.assign(document.createElement('canvas'), { width: 256, height: 256 }); const d = Math.min(2, globalThis.devicePixelRatio || 1), k = Math.max(V.W() / im.width, V.H() / im.height) * d, x = upCv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(im, 0, 0, im.width * k, im.height * k); } catch {  } }
+function prepareDomain(id) { const k = `domain-${id}`; if (img[k] != null) return; img[k] = false; Promise.resolve(domBlob[id]).then(decode).then((im) => { if (warmId === id || (ul?.u.id === id && !ul.back)) { img[k] = im; upload(im); } else { im?.close?.(); img[k] = null; } }); }
 const memoryList = () => { const o = {}; for (const [id, M] of Object.entries(sheets)) for (const [k, A] of Object.entries(M.actions)) { if (A.im) o[`${id}/${k}`] = Math.round(A.im.width * A.im.height * 4 / 104857.6) / 10; if (A.sil) o[`${id}/${k}·邊`] = Math.round(A.sil.width * A.sil.height * 4 / 104857.6) / 10; } for (const [k, im] of Object.entries(img)) if (im) o[k] = Math.round(im.width * im.height * 4 / 104857.6) / 10; return Object.assign(o, L.memoryList()); };
 const memory = () => { let n = 0; for (const M of Object.values(sheets)) for (const A of Object.values(M.actions)) { if (A.im) n += A.im.width * A.im.height * 4; if (A.sil) n += A.sil.width * A.sil.height * 4; } for (const im of Object.values(img)) if (im) n += im.width * im.height * 4; for (const s of ghosts) if (s.cv) n += s.cv.width * s.cv.height * 4; if (nameTex) n += nameTex.c.width * nameTex.c.height * 4; return Math.round((n + L.bytes()) / 104857.6) / 10; };
 const actOf = (M, name) => { const A = M.actions[name]; if (A?.im) return A; if (A?.blob && !A.keep) { ensure(A); return A; } if (A) ensure(A); const F = M.actions[FALL[name]]; return F?.im ? F : null; };
@@ -558,7 +562,7 @@ if (t > D - o) { const h = o / 2, d = 0.85 * (t < D - h ? (t - (D - o)) / h : 1 
 }
 if (a > 0.01) { G.fillStyle = `rgba(255,253,246,${clamp(a)})`; G.fillRect(0, 0, V.W(), V.H()); }
 }
-function begin(flag, ids = []) { on = !!flag; reset(); for (const [id, M] of Object.entries(sheets)) if (!on || !ids.includes(id)) for (const A of Object.values(M.actions)) release(A, true); else for (const A of Object.values(M.actions)) if (A.keep) ensure(A); }
+function begin(flag, ids = []) { on = !!flag; reset(); for (const [id, M] of Object.entries(sheets)) if (!on || !ids.includes(id)) for (const A of Object.values(M.actions)) release(A, true); else for (const A of Object.values(M.actions)) if (A.keep) ensure(A); if (on) warmFirst(ids); }
 function reset() { ultSeen.clear(); lastDomain = null; warmId = null; for (const M of Object.values(sheets)) for (const A of Object.values(M.actions)) release(A); for (const k of Object.keys(img)) { img[k]?.close?.(); img[k] = null; } states.clear(); L.clear(); whiteT = 0; sk = null; ul = null; tot = null; cam = null; nameTex = null; moves.clear(); steps.clear(); for (const s of ghosts) { s.on = false; if (s.cv) s.cv.width = s.cv.height = 0; s.cv = null; } elTot.classList.remove('on'); banAnim?.cancel(); root.classList.remove('fm-dom'); }
 return {
 load, loadStills, still, hasStill: (u) => !!stills[u.id] && !!index?.stills?.[u.id], begin, reset, frame, update, prepare, memory, memoryList, canUlt: (id) => !!sheets[id] && V.cutin(), attack, skill, skillHit, hitSpark, ult, ultHit, onHit, win, tap, draw, drawDomain, overlay, ground: (G) => { if (on) { L.drawGround(G, 'board'); drawGhosts(G); } }, offset, lunge, camera, top: (G) => { if (on) L.drawTop(G, 'board', FX.cov?.() ?? 0); },  layers: L,

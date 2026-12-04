@@ -6,6 +6,7 @@ import { drawTracers } from '@ns/src/battle/effects.js';
 import { memberPose } from '@ns/src/battle/formation.js';
 import { clipMuzzle, placeMuzzle, stillMuzzle } from '@ns/src/battle/muzzle.js';
 import { fireTier } from '@ns/src/battle/rules.js';
+import { formatCount } from '@ns/src/core/format.js';
 const seen = new WeakMap();
 export function poseSquad(view, state) {
 return state.squad.map((member) => {
@@ -202,7 +203,7 @@ const k = state.pop.t > 0 ? state.pop.t / N.popTime : 0;
 const evoPop = state.evoT > 0 ? state.evoT / TUNING.evolution.showTime : 0;
 const size = N.size * u * (1 + N.popScale * Math.max(k * k, evoPop * evoPop * 0.8));
 const x = pose.x, y = pose.ground + view.H * N.below;
-const txt = state.power > 99999 ? (state.power / 1000).toFixed(0) + 'K' : String(state.power);
+const txt = state.power > 99999 ? formatCount(state.power) : String(state.power);
 const base = `rgb(${evoColor(state.evo)})`;
 const color = k > 0.15 ? (state.pop.tone === 'gain' ? '#46ebaa' : COLORS.red) : base;
 ctx.save();
