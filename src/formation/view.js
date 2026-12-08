@@ -2,6 +2,7 @@ import { BOARD, ENERGY, FIXED, FORM_ENEMIES, FORM_HEROES, FORM_TEXT as T } from 
 import { ELEMENTS } from '@ns/src/data/elements.js';
 import { GLYPH_D, charBadge, charEdge, elemBadge, stageElemLine } from '@ns/src/meta/elements-ui.js';
 import { weakTo } from '@ns/src/data/elements.js';
+import { stageN } from '@ns/src/ui/stage119.js';
 import { FORM97 } from '@ns/src/data/form97.js';
 import { enemyCard, enemyInfo } from '@ns/src/meta/enemy97.js';
 import { STATUS_MAX, STATUS_SIZE, statusIcon, statusOf } from '@ns/src/formation/status-icons.js';
@@ -233,6 +234,30 @@ const FORM97_CSS = `
 /* 113 A3：戰鬥中——五個爆發頭像之間 10px（頭像略收窄，兩邊仍留空）；「紀錄」鍵外觀 26 高照舊，命中範圍用透明 ::after 上下各擴 7px 到 40 */
 .fm-ults{gap:10px}.fm-av{width:min(16.6cqw,70px)}
 .fm-log button{position:relative}.fm-log button::after{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+/* 2.72.0（123・03）：佈陣下半改 K9 雕紋面板；隊員列改直立戰姬卡（K12）；標題副行空白時不佔位 */
+.fm-title small:empty{display:none}
+.fm-deploy{margin:0 6px;border-top:0;border-radius:12px 12px 0 0;background:linear-gradient(180deg,rgba(34,26,40,.94),rgba(18,14,22,.97));box-shadow:inset 0 0 0 1px #C9A765,inset 0 0 0 3px rgba(18,14,22,.9),inset 0 0 0 4px rgba(201,167,101,.55),0 -4px 14px rgba(0,0,0,.45);padding-top:10px}
+.fm-bench{gap:8px;padding:4px 2px 6px}
+.fm-bench button.k12{width:clamp(58px,16.6cqw,96px);border-radius:7px;background:#18121e;box-shadow:inset 0 0 0 1.5px rgb(var(--rc,160,170,200)),0 2px 4px rgba(0,0,0,.5)}
+.fm-bench button.k12[data-rar=ssr]{--rc:222,186,116}.fm-bench button.k12[data-rar=sr]{--rc:184,160,224}.fm-bench button.k12[data-rar=r]{--rc:140,170,210}
+.fm-bench button.k12 img{aspect-ratio:3/4;object-position:50% 10%}
+.fm-bench button.k12 small{position:absolute;left:0;right:0;bottom:21px;padding:0;background:none;font-size:12px;text-shadow:0 1px 2px #000,0 0 4px #000}
+.fm-bench button.k12 .lv{position:absolute;left:0;right:0;bottom:10px;font:700 10px/1 var(--fm-sans);font-style:normal;color:#F1DFB5;text-shadow:0 1px 2px #000}
+.fm-bench button.k12 .st{position:absolute;left:0;right:0;bottom:1px;font-size:8px;line-height:9px;font-style:normal;letter-spacing:-.5px;color:#F3C96B;text-shadow:0 0 2px #000}
+.fm-bench button.k12::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(0deg,rgba(14,10,18,.92),rgba(14,10,18,0));pointer-events:none}
+.fm-bench button.k12>:is(small,.lv,.st){z-index:1}
+.fm-bench button.k12.on>img{opacity:.55}.fm-bench button.k12.on>small{opacity:1}
+.fm-bench button.k12 .ck{display:none}
+.fm-bench button.k12.on .ck{display:block;position:absolute;left:50%;top:30%;z-index:2;width:28px;height:16px;margin-left:-14px;border-left:4px solid #F3DFA6;border-bottom:4px solid #F3DFA6;transform:rotate(-45deg);filter:drop-shadow(0 1px 2px #000)}
+.fm-acts .fm-btn:not(.pri){background:linear-gradient(180deg,rgba(38,30,43,.95),rgba(20,15,24,.95));box-shadow:inset 0 0 0 1px #C9A765,0 2px 4px rgba(0,0,0,.4);color:#F3DFA6}
+/* 2.72.0（123・03 審批）：寬螢幕佈陣頁首（關名、編隊列、敵方屬性）同底部面板跟 U 比例放大（--fmz = stageN，和其他頁一樣）；戰場照 121 規則不放大，戰鬥中不受影響 */
+.fm.fm-dep{--fmsat:calc(var(--fm-sat) / var(--fmz,1));--fmsab:calc(var(--fm-sab) / var(--fmz,1))}
+.fm.fm-dep>:is(.fm-top,.fm-pre,.fm-pchip,.fm-deploy){zoom:var(--fmz,1)}
+.fm.fm-dep>.fm-top{padding-top:calc(var(--fmsat) + 8px)}
+.fm.fm-dep>.fm-pre{top:calc(var(--fmsat) + 62px)}
+.fm.fm-dep>.fm-pchip{top:calc(var(--fmsat) + 108px)}
+.fm.fm-dep>.fm-deploy{padding-bottom:calc(var(--fmsab) + 8px)}
+.fm.fm-dep .fm-bench button.k12{width:clamp(58px,calc(16.6cqw / var(--fmz,1)),96px)}
 `;
 const TAU = Math.PI * 2;
 const ENEMY_H = { walker: 0.62, runner: 0.42, armor: 0.78, bomber: 0.62, boss: 1.15 };
@@ -293,7 +318,7 @@ const ready = Promise.all([loadAssets('assets/defense/', o.avatarOf ?? null), fe
 ...list.filter((f) => f.startsWith('vfx/')).map(async (f) => { const k = f.slice(4, -5); vfxUrl[k] = `assets/formation/${f}`; const im = await loadImg(vfxUrl[k]); if (im) { FX.sprites[k] = im; im.decode?.().catch(() => {}); } else delete vfxUrl[k]; }),
 ...list.filter((f) => f.startsWith('rig-') && f.endsWith('.json')).map(async (f) => { const id = f.slice(4, -5), r = await loadRig('assets/formation/', id); if (r) rigs[id] = r; })]); return a; });
 let isReady = false; ready.then(() => { isReady = true; }, () => {});
-function resize() { W = root.clientWidth; H = root.clientHeight; dpr = Math.min(2, globalThis.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+function resize() { W = root.clientWidth; H = root.clientHeight; root.style.setProperty('--fmz', String(stageN(W || 390, H || 844))); dpr = Math.min(2, globalThis.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
 addEventListener('resize', () => { resize(); relayout(); if (pzHold) pzHold = 1; });
 function geo() {
 const big = !!opts.show;
@@ -416,7 +441,8 @@ const bench = Q('.fm-bench'); bench.innerHTML = '';
 for (const id of opts.roster) {
 const on = cells.some((c) => c.id === id), b = document.createElement('button'); b.type = 'button'; b.dataset.pool = id; if (on) b.className = 'on';
 const edge = charEdge(id, opts.elem);
-b.innerHTML = `<img alt="" src="${o.avatarOf?.(id) ?? ''}"><small>${o.nameOf?.(id) ?? id}</small>${charBadge(id, 16, 'tl')}${edge > 0 ? '<b class="edge92 up">▲</b>' : edge < 0 ? '<b class="edge92 down">▼</b>' : ''}`;
+const ci = o.cardOf?.(id); if (ci) { b.classList.add('k12'); b.dataset.rar = ci.rar; }
+b.innerHTML = `<img alt="" src="${(ci && o.portraitOf?.(id)) || (o.avatarOf?.(id) ?? '')}"><small>${o.nameOf?.(id) ?? id}</small>${ci ? `<i class="lv">Lv ${ci.lv}</i><i class="st">${'★'.repeat(Math.max(1, Math.min(5, ci.star)))}</i><i class="ck"></i>` : ''}${charBadge(id, 16, 'tl')}${edge > 0 ? '<b class="edge92 up">▲</b>' : edge < 0 ? '<b class="edge92 down">▼</b>' : ''}`;
 b.addEventListener('pointerdown', (ev) => dragStart(ev, id));
 bench.appendChild(b);
 }
@@ -1045,6 +1071,7 @@ const heroes = s.units.filter((u) => u.side === 'hero');
 opts.onEnd?.({ won: s.phase === 'won', stars: s.stars ?? 0, time: Math.round(s.t), survivors: heroes.filter((u) => u.alive).length, total: heroes.length, skipped: skipping, stats: heroes.map((u) => { const t = s.tally?.[u.uid]; return { id: u.id, alive: u.alive, ...(t ? { dmg: t.dmg, heal: t.heal, taken: t.taken, shield: t.shield } : stats.get(u.uid) ?? { dmg: 0, heal: 0, taken: 0 }) }; }) });
 }
 function show(which) {
+root.classList.toggle('fm-dep', which === 'deploy');
 Q('.fm-deploy').hidden = which !== 'deploy'; Q('.fm-hud').hidden = which !== 'fight'; Q('.fm-bars').hidden = which !== 'fight'; Q('.fm-clock').hidden = which !== 'fight'; Q('.fm-log').hidden = which !== 'fight';
 Q('.fm-pre').hidden = which !== 'deploy' || !opts.presets; Q('[data-elemchip]').hidden = which !== 'deploy' || !ELEMENTS[opts.elem]; if (which !== 'deploy') root.querySelector('.ec97,.fm-rn')?.remove();
 Q('[data-back]').hidden = which !== 'deploy'; Q('[data-auto]').hidden = which !== 'fight'; Q('[data-speed]').hidden = which !== 'fight'; Q('[data-skip]').hidden = which !== 'fight' || !opts.canSkip; Q('[data-pause]').hidden = which !== 'fight' || !opts.onRetreat;
@@ -1071,7 +1098,7 @@ reset(); phase = 'fight'; SH.begin(opts.show, [...ids, ...foeTypes]); root.class
 for (const c of cells) { const src = o.portraitOf?.(c.id); if (src && !decoded.has(src)) { decoded.add(src); const im = new Image(); im.src = src; im.decode?.().catch(() => {}); } }
 const fast = ids.filter((id) => SH.on && SH.canUlt(id));
 s = createBattle({ ...opts.setupOf(cells), ...(fast.length ? { ultDelay: Object.fromEntries(fast.map((id) => [id, 0.05])) } : {}), seed: opts.seed || Date.now() % 100000 });
-Q('.fm-title small').textContent = '';
+Q('.fm-title small').textContent = ''; Q('.fm-title b').textContent = opts.title ?? '';
 show('fight'); spread.clear(); relayout(); for (const [id, o2] of lay) spread.set(id, { ...o2 }); buildAvatars(); paintHud(); banner(T.fight);
 }
 const elPaths = {};
@@ -1090,7 +1117,7 @@ if (op.bgSrc && !side[op.bg]) { root.hidden = false; resize(); Q('.fm-load b').t
 if (op.show) SH.loadStills([...(op.roster ?? []), 'walker', 'runner', 'armor', 'bomber', 'boss']);
 Q('.fm-load').hidden = true; Q('.fm-boss').hidden = true; Q('.fm-wdmg').hidden = true; opts = op; speed = Math.min(op.speed ?? 1, op.speed3 ? 3 : 2); reset(); cells = (op.cells ?? []).map((c) => ({ ...c })); preK = op.presets?.k ?? 0;
 root.hidden = false; resize();
-Q('.fm-title b').textContent = op.title ?? ''; Q('.fm-title small').textContent = op.sub ?? T.mineHalf; { const mo = Q('.fm-mo'); mo.textContent = op.morale ?? ''; mo.hidden = !op.morale; }
+Q('.fm-title b').textContent = op.deployTitle ?? op.title ?? ''; Q('.fm-title small').textContent = op.sub ?? T.mineHalf;  { const mo = Q('.fm-mo'); mo.textContent = op.morale ?? ''; mo.hidden = !op.morale; }
 last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 if (op.go) { if (!cells.length) cells = recommend(dedupe(op.roster)); await fight(); return s; }
 phase = 'deploy'; show('deploy'); paintDeploy();
