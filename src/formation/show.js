@@ -12,6 +12,7 @@ export const MOVE = { dash: 0.11, front: 62, ghostGap: 0.03, ghosts: 3, ghostA: 
 export const MELEE = CHARS.filter((c) => c.fight?.show?.dash).map((c) => c.id);
 const SHOW_OF = table((c) => c.fight?.show);
 export const LUNGE = { front: 50, out: 0.09, hold: 0.05, back: 0.12, max: 2, lean: 0.12 };
+export const RETARGET = 0.12;
 export const BOARD_ULT = { comp: 'screen', cap: 0.5 };
 export const WARM = { at: 85, every: 0.25 };
 export const DOMAIN = { tint: 0.5, hit: 0.85, hitT: 0.07, fx: 0.65, band: 104, stroke: 3, nameIn: 0.14, name0: 1.35 };
@@ -218,28 +219,43 @@ else if (m.t >= MOVE.jump) moves.delete(uid);
 }
 if (cam) { cam.t += rdt; if (cam.t >= MOVE.camIn + MOVE.camHold + MOVE.camOut) cam = null; }
 }
-function lunge(u, t, impact) {
+function lunge(u, t, impact, span = 0) {
 if (!on || !t || moves.has(u.uid) || V.calm() || (u.side === 'hero' && !MELEE.includes(u.id))) return false;
 if (u.side === 'hero') { let n = 0; for (const [id, l] of steps) if (l.on && l.kind === 'lunge' && l.hero && id !== u.uid) n++; if (n >= LUNGE.max) return false; }
 const me = V.body(u), tb = V.body(t), d = Math.sign(tb.x - me.x) || u.facing || 1;
-let dx = tb.x - d * LUNGE.front - me.x; if (dx * d < 0) dx = 0;
+const half = (x, b) => b.h * (x.side === 'enemy' ? 0.5 : 0.3);
+let dx = tb.x - d * Math.max(LUNGE.front, half(t, tb) + half(u, me) + 6) - me.x; if (dx * d < 0) dx = 0;
+let vy = (tb.y + tb.h * 0.45) - (me.y + me.h * 0.45); const need = half(t, tb) + half(u, me) + 6;
+if (Math.abs(tb.x - me.x - dx) < need) { const sep = (tb.h + me.h) * 0.42, sg = Math.sign(vy); vy = Math.abs(vy) > sep ? vy - sg * sep : 0; }
 let st = steps.get(u.uid); if (!st) steps.set(u.uid, st = {});
-Object.assign(st, { on: true, kind: 'lunge', t: 0, d: Math.max(0, impact - LUNGE.out), vx: dx, vy: (tb.y + tb.h * 0.45) - (me.y + me.h * 0.45), hero: u.side === 'hero', ghost: u.side !== 'hero', lean: u.side === 'hero' ? 0 : d * LUNGE.lean, u });
+Object.assign(st, { on: true, kind: 'lunge', t: 0, d: Math.max(0, impact - LUNGE.out), vx: dx, vy, hold: LUNGE.hold + span, prev: null, hero: u.side === 'hero', ghost: u.side !== 'hero', lean: u.side === 'hero' ? 0 : d * LUNGE.lean, u });
 return true;
 }
 function lungeTick(u, st) {
 const q = st.t - st.d;
 if (st.kind === 'step') { if (q >= MOVE.stepOut + MOVE.stepBack) st.on = false; return; }
 if (!st.ghost && q >= LUNGE.out * 0.5) { st.ghost = true; const p = ease(0.5); ghost(u, st.vx * p, st.vy * p); }
-if (q >= LUNGE.out + LUNGE.hold + LUNGE.back) st.on = false;
+if (q >= LUNGE.out + (st.hold ?? LUNGE.hold) + LUNGE.back) st.on = false;
 }
+function retarget(u, t) {
+const st = steps.get(u.uid); if (!on || !t || !st?.on || st.kind !== 'lunge' || moves.has(u.uid)) return false;
+const me = V.body(u), tb = V.body(t), q = st.t - st.d, k = q < LUNGE.out ? ease(q / LUNGE.out) : 1, cur = lungeAt(st), bx = me.x, d = Math.sign(tb.x - bx) || u.facing || 1;
+const half = (x, b) => b.h * (x.side === 'enemy' ? 0.5 : 0.3), need = half(t, tb) + half(u, me) + 6;
+let dx = tb.x - d * Math.max(LUNGE.front, need) - bx; if (dx * d < 0) dx = 0;
+let vy = (tb.y + tb.h * 0.45) - (me.y + me.h * 0.45);
+if (Math.abs(tb.x - bx - dx) < need) { const sep = (tb.h + me.h) * 0.42, sg = Math.sign(vy); vy = Math.abs(vy) > sep ? vy - sg * sep : 0; }
+st.prev = { vx: cur.vx * k, vy: cur.vy * k, at: st.t }; st.vx = dx; st.vy = vy;
+if (q < LUNGE.out) st.d = st.t - LUNGE.out;
+return true;
+}
+function lungeAt(st) { if (!st.prev) return { vx: st.vx, vy: st.vy }; const p = ease(clamp((st.t - st.prev.at) / RETARGET)); return { vx: st.prev.vx + (st.vx - st.prev.vx) * p, vy: st.prev.vy + (st.vy - st.prev.vy) * p }; }
 function offset(u) {
 if (!on) return null;
 const m = moves.get(u.uid), o = OFF; o.dx = o.dy = o.lift = o.lean = 0; o.alpha = 1; o.flip = false;
 if (!m) {
 const s = steps.get(u.uid); if (!s?.on || s.t < s.d) return null; const q = s.t - s.d;
-const k = s.kind === 'lunge' ? (q < LUNGE.out ? ease(q / LUNGE.out) : q < LUNGE.out + LUNGE.hold ? 1 : 1 - clamp((q - LUNGE.out - LUNGE.hold) / LUNGE.back)) : q < MOVE.stepOut ? ease(q / MOVE.stepOut) : 1 - clamp((q - MOVE.stepOut) / MOVE.stepBack);
-o.dx = s.vx * k; o.dy = s.vy * k; o.lean = (s.lean ?? 0) * k; return o;
+const H = s.hold ?? LUNGE.hold, k = s.kind === 'lunge' ? (q < LUNGE.out ? ease(q / LUNGE.out) : q < LUNGE.out + H ? 1 : 1 - clamp((q - LUNGE.out - H) / LUNGE.back)) : q < MOVE.stepOut ? ease(q / MOVE.stepOut) : 1 - clamp((q - MOVE.stepOut) / MOVE.stepBack);
+const v = s.kind === 'lunge' ? lungeAt(s) : s; o.dx = v.vx * k; o.dy = v.vy * k; o.lean = (s.lean ?? 0) * k; return o;
 }
 if (m.phase === 'wait') return null;
 if (m.phase === 'out') {
@@ -566,7 +582,7 @@ if (a > 0.01) { G.fillStyle = `rgba(255,253,246,${clamp(a)})`; G.fillRect(0, 0, 
 function begin(flag, ids = []) { on = !!flag; reset(); for (const [id, M] of Object.entries(sheets)) if (!on || !ids.includes(id)) for (const A of Object.values(M.actions)) release(A, true); else for (const A of Object.values(M.actions)) if (A.keep) ensure(A); if (on) warmFirst(ids); }
 function reset() { ultSeen.clear(); lastDomain = null; warmId = null; for (const M of Object.values(sheets)) for (const A of Object.values(M.actions)) release(A); for (const k of Object.keys(img)) { img[k]?.close?.(); img[k] = null; } states.clear(); L.clear(); whiteT = 0; sk = null; ul = null; tot = null; cam = null; nameTex = null; moves.clear(); steps.clear(); for (const s of ghosts) { s.on = false; if (s.cv) s.cv.width = s.cv.height = 0; s.cv = null; } elTot.classList.remove('on'); banAnim?.cancel(); root.classList.remove('fm-dom'); }
 return {
-load, loadStills, still, hasStill: (u) => !!stills[u.id] && !!index?.stills?.[u.id], begin, reset, frame, update, prepare, memory, memoryList, canUlt: (id) => !!sheets[id] && V.cutin(), attack, skill, skillHit, hitSpark, ult, ultHit, onHit, win, tap, draw, drawDomain, overlay, ground: (G) => { if (on) { L.drawGround(G, 'board'); drawGhosts(G); } }, offset, lunge, camera, top: (G) => { if (on) L.drawTop(G, 'board', FX.cov?.() ?? 0); },  layers: L,
+load, loadStills, still, hasStill: (u) => !!stills[u.id] && !!index?.stills?.[u.id], begin, reset, frame, update, prepare, memory, memoryList, canUlt: (id) => !!sheets[id] && V.cutin(), attack, skill, skillHit, hitSpark, ult, ultHit, onHit, win, tap, draw, drawDomain, overlay, ground: (G) => { if (on) { L.drawGround(G, 'board'); drawGhosts(G); } }, offset, lunge, retarget, camera, top: (G) => { if (on) L.drawTop(G, 'board', FX.cov?.() ?? 0); },  layers: L,
 get on() { return on; }, has: (u) => !!(on && sheets[u.id]?.actions.idle.im), sheets,
 timeK() {  if (!sk || sk.short || V.fixed()) return 1; const e = skEnd(); return sk.t < e ? SHOW_TIME.slow : SHOW_TIME.slow + (1 - SHOW_TIME.slow) * clamp((sk.t - e) / SHOW_TIME.back); },
 dim() { if (!sk) return 0; const e = skEnd(); return (sk.short ? SHOW_TIME.dimShort : SHOW_TIME.dim) * clamp(sk.t / SHOW_TIME.dimIn) * (sk.t < e ? 1 : 1 - clamp((sk.t - e) / SHOW_TIME.back)); },

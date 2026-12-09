@@ -39,12 +39,16 @@ function rise(x, y, w, { n = 10, color = '150,255,180', h = 80, size = 2.4, life
 for (let i = 0; i < (low() ? Math.ceil(n / 2) : n); i++) add({ kind: 'dot', x: x + rnd(-w, w), y: y + rnd(-6, 6), vx: rnd(-10, 10), vy: -rnd(h * 0.6, h * 1.4), g: 0, max: life * rnd(0.6, 1.1), size: size * rnd(0.7, 1.3), color, drag: 0.6, glow: true });
 }
 const raw = (p) => add(p);
-function number(x, y, text, { kind = 'dmg', key = null, label = '', delay = 0, el = 0 } = {}) {
+function number(x, y, text, { kind = 'dmg', key = null, label = '', delay = 0, el = 0, sum = null, add = 0, mark = '' } = {}) {
+if (sum) {
+for (const q of nums) if (q.on && q.sum === sum) { q.val += add; if (kind === 'crit' || (q.kind === 'shield' && kind !== 'shield')) q.kind = kind; q.text = q.kind === 'crit' ? `${q.val}${q.mark}` : String(q.val); if (q.life > 0.06) q.life = 0.06; return; }
+text = kind === 'crit' ? `${add}${mark}` : String(add);
+}
 let n = 0, wait = delay;
-if (key && !wait && NUM_MERGE.kinds.includes(kind) && /^\d+$/.test(text)) for (const q of nums) if (q.on && q.life > 0 && q.key === key && q.kind === kind && q.el === el && numClock + wait - q.born <= NUM_MERGE.merge && /^\d+$/.test(q.text)) { q.text = String(Number(q.text) + Number(text)); q.born = numClock + wait; if (q.life > 0.06) q.life = 0.06; return; }
+if (key && !wait && !sum && NUM_MERGE.kinds.includes(kind) && /^\d+$/.test(text)) for (const q of nums) if (q.on && !q.sum && q.life > 0 && q.key === key && q.kind === kind && q.el === el && numClock + wait - q.born <= NUM_MERGE.merge && /^\d+$/.test(q.text)) { q.text = String(Number(q.text) + Number(text)); q.born = numClock + wait; if (q.life > 0.06) q.life = 0.06; return; }
 if (key) { const st = stacks.get(key); if (st && st.t > 0) { n = st.n + 1; wait = Math.max(wait, st.next); } stacks.set(key, { n, t: wait + 0.35, next: wait + NUM.gap }); }
 let s = null; for (const q of nums) { if (!q.on) { s = q; break; } if (!s || q.seq < s.seq) s = q; }
-s.on = true; s.seq = ++numSeq; s.x = x + (n ? rnd(-NUM.dx, NUM.dx) : 0); s.y = y - (n % 6) * NUM.dy; s.text = text; s.kind = kind; s.label = label; s.life = -wait; s.el = el; s.key = key; s.born = numClock + wait;
+s.on = true; s.seq = ++numSeq; s.sum = sum; s.val = add; s.mark = mark; s.x = x + (n ? rnd(-NUM.dx, NUM.dx) : 0); s.y = y - (n % 6) * NUM.dy; s.text = text; s.kind = kind; s.label = label; s.life = -wait; s.el = el; s.key = key; s.born = numClock + wait;
 for (let i = 0; i < NUM_MERGE.push && numHit(s); i++) s.y -= NUM.dy;
 }
 const numW = (q) => q.text.length * (q.kind === 'crit' ? NUM.crit : NUM.size) * 0.62;

@@ -9,7 +9,7 @@ import { stageN } from '@ns/src/ui/stage119.js';
 import { FORM97 } from '@ns/src/data/form97.js';
 import { enemyCard, enemyInfo } from '@ns/src/meta/enemy97.js';
 import { STATUS_MAX, STATUS_SIZE, statusIcon, statusOf } from '@ns/src/formation/status-icons.js';
-import { bonuses, castUlt, createBattle, isRanged, posOf, recommend, runToEnd, setFocus, step, timeLeft, unitOf } from '@ns/src/formation/rules.js';
+import { bonuses, castUlt, createBattle, isRanged, posOf, recommend, runToEnd, setFocus, step, timeLeft, turnLimit, turnOf, unitOf, upcoming } from '@ns/src/formation/rules.js';
 import { loadAssets } from '@ns/src/defense/assets.js';
 import { drawPose, loadRig } from '@ns/src/defense/rig.js';
 import { createUnitAnim } from '@ns/src/formation/anim.js';
@@ -284,7 +284,7 @@ if (!document.getElementById('fm-css')) { const st = document.createElement('sty
 root.innerHTML = `<canvas></canvas>
     <div class="fm-top"><button class="fm-btn" data-back type="button" aria-label="${T.back}">${icon('back')}</button><button class="fm-btn" data-pause type="button" hidden aria-label="${T.pause}">${icon('pause')}</button><div class="fm-title"><b></b><small></small></div><button class="fm-ec" type="button" data-elemchip hidden></button>
       <button class="fm-btn" data-skip type="button" aria-label="${T.skip}">${icon('skip')}</button></div><div class="fm-pre" hidden></div>
-    <div class="fm-clock" hidden></div><div class="fm-wdmg" hidden><small></small><b></b></div><div class="fm-boss" hidden><span></span><div></div></div><div class="fm-word"><b></b><i></i></div>
+    <div class="fm-clock" hidden></div><div class="fm-order" hidden aria-hidden="true"></div><div class="fm-wdmg" hidden><small></small><b></b></div><div class="fm-boss" hidden><span></span><div></div></div><div class="fm-word"><b></b><i></i></div>
     <div class="fm-log hide" hidden><button type="button" data-log>${T.logShow}</button></div>
     <div class="fm-deploy" hidden><div class="fm-elem" hidden></div><div class="fm-mo" hidden></div><div class="fm-info"><div class="grow"><b data-bench></b><small class="fm-hint"></small></div><span data-pow></span></div><div class="fm-badgetip"></div><div class="fm-bonus"></div><div class="fm-bench"></div>
       <div class="fm-acts"><button class="fm-btn" data-rec type="button">${T.recommend}</button><button class="fm-btn" data-clear type="button">${T.clearAll}</button><button class="fm-btn pri pearl" data-go type="button">${T.start}</button></div></div>
@@ -293,12 +293,12 @@ root.innerHTML = `<canvas></canvas>
 const Q = (sel) => root.querySelector(sel), cv = Q('canvas'), g = cv.getContext('2d');
 root.appendChild(Q('.fm-bars')); Q('.fm-bars').hidden = true;
 const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-let assets = null, s = null, opts = {}, speed = 1, raf = 0, last = 0, W = 0, H = 0, dpr = 1, ended = false, skipping = false, time = 0, acc = 0, freeze = 0, phase = 'idle', cells = [], endAt = 0, endInfo = null, logOn = false;
+let actTarget = null, assets = null, s = null, opts = {}, speed = 1, raf = 0, last = 0, W = 0, H = 0, dpr = 1, ended = false, skipping = false, time = 0, acc = 0, freeze = 0, phase = 'idle', cells = [], endAt = 0, endInfo = null, logOn = false;
 const cutSeen = new Set(), fx = { nums: [], pulses: [], shots: [], slashes: [], beams: [] }, anim = new Map(), side = {}, rigs = {}, uas = new Map(), flashAt = new Map(), critAt = new Map(), logLines = [];
 const FX = createFx({ low: () => o.quality?.() === 'low' || o.saver?.() === true,  shake: () => o.shake?.() ?? !reduced, speed: () => speed });
 const vfxUrl = {}, delayed = [];
 let cxHold = -1, cxN = 0, cxSum = 0, cxWho = [], sealKey = '';
-const frozen = new Map(), stats = new Map();
+const frozen = new Map(), stats = new Map(), chainCrit = new Set();
 const later = (d, fn) => { if (d <= 0) fn(); else delayed.push({ at: time + d, fn }); };
 const C = { FX, get W() { return W; }, get H() { return H; }, geo: () => geo(), proj: (x, y) => proj(x, y), body: (u) => body(u), tip: (u) => tip(u), dir: (u) => u.facing || 1,
 foes: (u) => s.units.filter((x) => x.alive && x.side !== u.side), mates: (u) => s.units.filter((x) => x.alive && x.side === u.side) };
@@ -354,7 +354,7 @@ return { x: Math.floor(u * BOARD.cols), y: Math.floor(v * BOARD.rows) };
 const heightOf = (u, k) => geo().unit * (u.side === 'enemy' ? (opts.show ? ENEMY_H_SHOW : ENEMY_H)[u.id] ?? 0.62 : 1) * k;
 const nameOf = (u) => (u.side === 'hero' ? o.nameOf?.(u.id) ?? u.id : (u.cfg?.boss && opts.bossSkin?.name) || (FORM_ENEMIES[u.id]?.name ?? u.id));
 const coach = (text, at = 'deploy') => { if (at === 'deploy' && opts.show && phase !== 'fight') { const t = Q('.fm-hint'); t.textContent = text; t.classList.add('on'); return; }
-const c = Q('.fm-coach'); c.innerHTML = `<i class="av"></i><em>${T.coachTag}</em><p></p>`; c.querySelector('p').textContent = text; c.style.top = at === 'ult' ? 'auto' : `${Math.round(geo().top - 56)}px`; c.style.bottom = at === 'ult' ? 'calc(var(--fm-sab) + 158px)' : 'auto'; c.classList.add('on'); };
+const c = Q('.fm-coach'); c.innerHTML = `<i class="av"></i><em>${T.coachTag}</em><p></p>`; c.querySelector('p').textContent = text; c.style.top = at === 'ult' ? 'auto' : `${Math.round(geo().top - 56)}px`; c.style.bottom = at === 'ult' ? ultCoachBottom() : 'auto';  c.classList.add('on'); };
 const hush = () => { Q('.fm-coach').classList.remove('on'); Q('.fm-hint').classList.remove('on'); root.querySelector('.fm-finger')?.classList.remove('on'); };
 const point = (el) => {
 let f = root.querySelector('.fm-finger'); if (!f) { f = document.createElement('div'); f.className = 'fm-finger'; root.append(f); }
@@ -392,7 +392,7 @@ c.style.setProperty('--d', `${d}s`); c.style.setProperty('--c1', c1); c.style.se
 picIn(Q('.fm-ci .fr'), o.portraitOf?.(u.id));
 const nm = Q('.fm-ci .nm'), pic = vfxUrl[`name-${u.id}`]; nm.classList.toggle('pic', !!pic); picIn(nm, pic); nm.querySelector('b').textContent = T.ultTitle[u.id] ?? T.ultName[u.cfg.ult.kind];
 Q('.fm-ci .who').textContent = nameOf(u);
-c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
+c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); ciUntil = time + d + 0.35;
 return d;
 }
 function log(text) {
@@ -599,8 +599,13 @@ el.querySelector('em').textContent = u && i < n ? nameOf(u) : '';
 });
 }
 function tryCast(uid) { if (phase === 'fight' && castUlt(s, uid, { manual: true })) { hush(); paintHud(); } }
+function ultCoachBottom() {
+const r = root.getBoundingClientRect(), tops = [...root.querySelectorAll('.fm-av, [data-auto], [data-speed]')].map((a) => a.getBoundingClientRect().top).filter((v) => v > r.top + r.height / 2), z = parseFloat(getComputedStyle(root).getPropertyValue('--fmz')) || 1;
+return tops.length && r.height ? `${Math.round(r.bottom - Math.min(...tops) + 40 * z)}px` : 'calc(var(--fm-sab) + 158px)';
+}
 let coached = false;
-const banUp = () => !!SH.banBox?.();
+const banUp = () => !!SH.banBox?.() || time < ciUntil;
+let ciUntil = 0;
 function coachDodge() {
 const c = Q('.fm-coach'), bb = c.classList.contains('on') ? SH.banBox?.() : null, was = +(c.dataset.dy || 0); let dy = 0;
 if (bb) { const r = c.getBoundingClientRect(), top = r.top - was, bot = r.bottom - was; if (top < bb.bottom && bot > bb.top) dy = Math.ceil(bb.bottom + 14 - top); }
@@ -608,6 +613,7 @@ if (dy !== was) { c.dataset.dy = String(dy); c.style.transform = dy ? `translate
 }
 function paintHud() {
 if (!s) return;
+{ const w = banUp(); for (const el of [Q('.fm-coach'), Q('.fm-finger')]) if (el && el.classList.contains('wait') !== w) el.classList.toggle('wait', w); }
 coachDodge();
 {
 const C = s.chain, left = C ? C.until - s.t : 0, ready = phase === 'fight' && s.fixed && C && left > 0 && C.n < 3 && !SH.busy() && s.units.some((u) => u.side === 'hero' && u.alive && u.energy >= ENERGY.max), el = Q('.fm-chain');
@@ -618,7 +624,9 @@ if (opts.coachFocus && phase === 'fight' && s.fixed && s.t > 3 && !SH.busy() && 
 paintChain();
 if (opts.weekly) { const W = Q('.fm-wdmg'); W.hidden = phase !== 'fight'; W.firstChild.textContent = T.wdmg; W.lastChild.textContent = formatCount(s.bossDmg ?? 0); }
 const left = timeLeft(s), clock = Q('.fm-clock');
-clock.textContent = `${Math.floor(Math.ceil(left) / 60)}:${String(Math.ceil(left) % 60).padStart(2, '0')}`; clock.classList.toggle('low', left <= 15);
+if (s.turn) { const n = Math.min(turnOf(s), turnLimit(s)), N = turnLimit(s), key = `${n}/${N}`; if (clock.dataset.k !== key) { clock.dataset.k = key; clock.innerHTML = `<b>${T.turnNo(n)}</b><small>${T.turnCap(N)}</small>`; } clock.classList.add('turn'); clock.classList.toggle('low', N - n < 1); }
+else { clock.classList.remove('turn'); delete clock.dataset.k; clock.textContent = `${Math.floor(Math.ceil(left) / 60)}:${String(Math.ceil(left) % 60).padStart(2, '0')}`; clock.classList.toggle('low', left <= 15); }
+paintOrder();
 const sum = (side) => s.units.filter((u) => u.side === side).reduce((a, u) => [a[0] + u.hp, a[1] + u.max], [0, 0]);
 const [mh, mm] = sum('hero'), [eh, em] = sum('enemy');
 const boss = s.units.find((u) => u.alive && u.side === 'enemy' && u.cfg.boss), bb = Q('.fm-boss'); bb.hidden = !boss || phase !== 'fight';
@@ -663,11 +671,12 @@ for (const h of e.hits ?? []) { const t = unitOf(s, h.id); if (!t || !(h.dmg > 0
 if (name) opts.sfx?.(name, { tempo: speed });
 }
 function onEvent(e) {
+if ((e.type === 'attack' || e.type === 'skill' || e.type === 'ult') && s.turn) actTarget = e.target ?? null;
 if (e.type === 'move') {  }
 else if (e.type === 'attack') {
 const u = unitOf(s, e.id), t = unitOf(s, e.target), ua = uaOf(u);
-const orb = fixedView() && u.side === 'enemy' && u.id === 'runner' && SHEET(u);
-const lunged = !orb && fixedView() && SH.lunge(u, t, e.impact);
+const orb = fixedView() && u.side === 'enemy' && u.id === 'runner' && SH.has(u);
+const lunged = !orb && fixedView() && SH.lunge(u, t, e.impact, e.chainN > 1 ? (e.chainN - 1) * e.gap : 0);
 if (orb && t) fx.shots.push({ shot: 'orb', id: u.id, from: (() => { const b = body(u); return { x: b.x - b.h * 0.35, y: b.y - b.h * 0.12 }; })(), to: t.uid, life: -e.impact * 0.45, max: e.impact * 0.55, seed: Math.random() });
 if (fixedView() && !lunged && t && u.side === 'hero' && e.shot === 'slash' && !SH.offset(u) && !reduced) flySlash(u, t, e.impact);
 if (e.charge) ENEMY_FX.charge(C, u);
@@ -675,7 +684,7 @@ if (SHEET(u) && SH.attack(u, e)) {  } else if (CB.play(u, 'attack')) {  } else i
 const LK = lookOf(u.id);
 if (u.side === 'hero') opts.sfx?.(e.shot === 'slash' ? 'atk_slash' : 'atk_cast', { tempo: speed });
 if (LK && e.shot !== 'slash') { const m0 = tip(u), d0 = u.facing, s0 = geo().colW * 0.3; FX.raw({ kind: 'draw', max: 0.16, fn: (g2, k) => drawCast(g2, LK, m0.x, m0.y, d0 > 0 ? 0 : Math.PI, s0, k) }); }
-if (e.shot !== 'slash' && t && !lunged && !orb) fx.shots.push({ shot: e.shot, id: u.id, from: tip(u), to: t.uid, life: -(e.windup ?? 0), max: Math.max(0.06, e.impact - (e.windup ?? 0)), seed: Math.random() });
+if (e.shot !== 'slash' && t && !lunged && !orb) for (let i = 0; i < (e.chainN ?? 1); i++) fx.shots.push({ shot: e.shot, id: u.id, from: tip(u), to: t.uid, life: -(e.windup ?? 0) - (e.after ?? 0) - i * (e.gap ?? 0), max: Math.max(0.06, e.impact - (e.after ?? 0) - (e.windup ?? 0)), seed: Math.random() });
 } else if (e.type === 'skill') { const u = unitOf(s, e.id), t = unitOf(s, e.target); SH.skill(u, t, e); if (!SHEET(u) && !CB.play(u, 'skill')) uaOf(u)?.play('skill'); log(T.logSkill(nameOf(u), T.skillName[u.id] ?? '')); }
 else if (e.type === 'ult') {
 const u = unitOf(s, e.id), ua = uaOf(u);
@@ -685,8 +694,8 @@ if (u.side === 'hero') { const has = SH.has(u), path = ultPath(has, has && SH.ul
 if (u.side === 'hero') { const d = cutin(u); freeze = Math.max(freeze, d); log(T.logUlt(nameOf(u))); later(d, () => ULT_FX[e.kind]?.cast(C, u, e)); }
 if (CB.play(u, u.side === 'enemy' ? 'attack' : 'ult')) {  } else if (ua) ua.play(u.side === 'enemy' ? 'attack' : 'skill'); else anim.set(u.uid, { type: u.side === 'hero' ? 'skill' : 'attack', t0: time + freeze, len: 0.45, melee: true, dir: u.facing });
 } else if (e.type === 'dash') { const u = unitOf(s, e.id); anim.set(u.uid, { type: 'dash', t0: time, len: e.dur, charge: !!e.charge, from: e.from }); if (e.charge) ENEMY_FX.charge(C, u); }
-else if (e.type === 'hit') { hitSfx(e); if (e.ult && SH.ultHit(e)) return; applyHits(e); const u = unitOf(s, e.id); if (e.skill) SH.skillHit(e, u); if (e.ult && u?.side === 'hero' && !(SH.on && e.kind === 'aegis')) ULT_FX[e.kind]?.impact(C, u, e.hits.map((h) => unitOf(s, h.id)).filter((t) => t && t.side !== u.side), s.units.filter((m) => m.alive && m.side === u.side), e); }
-else if (e.type === 'boom') { const u = unitOf(s, e.id); log(T.logBoom(nameOf(u))); const go = () => { ENEMY_FX.boom(C, u); applyHits({ hits: e.hits, kind: 'boom' }); }; if (opts.show && SHEET(u)) later(0.25 / speed, go); else go(); }
+else if (e.type === 'hit') { if (e.retarget) { const u = unitOf(s, e.id), t = unitOf(s, e.target); if (u && t && !SH.retarget?.(u, t)) anim.set(u.uid, { type: 'attack', t0: time, len: 0.12, melee: false, dir: u.facing }); }  hitSfx(e); if (e.ult && SH.ultHit(e)) return; applyHits(e); const u = unitOf(s, e.id); if (e.skill) SH.skillHit(e, u); if (e.ult && u?.side === 'hero' && !(SH.on && e.kind === 'aegis')) ULT_FX[e.kind]?.impact(C, u, e.hits.map((h) => unitOf(s, h.id)).filter((t) => t && t.side !== u.side), s.units.filter((m) => m.alive && m.side === u.side), e); }
+else if (e.type === 'boom') { const u = unitOf(s, e.id); log(T.logBoom(nameOf(u))); const go = () => { ENEMY_FX.boom(C, u); applyHits({ hits: e.hits, kind: 'boom' }); }; if (opts.show && SH.has(u)) later(0.25 / speed, go); else go(); }
 else if (e.type === 'summon') {
 const b = unitOf(s, e.by), w = unitOf(s, e.id), ua = b && uaOf(b); if (ua) ua.play(rigOf(b.id)?.anims?.summon ? 'summon' : 'attack');
 ENEMY_FX.summon(C, b, e.x, e.y); anim.set(w.uid, { type: 'born', t0: time, len: 0.45 }); relayout(); spread.set(w.uid, { ...(lay.get(w.uid) ?? { x: 0, y: 0 }) });
@@ -705,18 +714,27 @@ if (opts.weekly) { wordHunt(); endAt = time + (skipping ? 0 : 1.6); } else { wor
 if (e.won) for (const u of s.units) if (u.side === 'hero' && u.alive) { const ua = uaOf(u); if (SHEET(u) && SH.win(u)) continue; if (CB.play(u, 'win')) continue; if (ua) ua.play('win'); else anim.set(u.uid, { type: 'win', t0: time, len: 1.2 }); }
 }
 }
+let orderKey = '';
+function paintOrder() {
+const el = Q('.fm-order'), on = !!s?.turn && phase === 'fight' && s.phase === 'fight' && !SH.domain();
+el.hidden = !on; if (!on) { orderKey = ''; return; }
+const ids = upcoming(s, 6), key = `${ids.join(',')}|${s.act?.uid ?? ''}`; if (key === orderKey) return; orderKey = key;
+el.innerHTML = ids.map((uid, i) => { const u = unitOf(s, uid), src = u.side === 'hero' ? o.avatarOf?.(u.id) ?? '' : `assets/formation/enemy-${u.id}.webp`; return `<i class="${u.side === 'hero' ? 'me' : 'foe'}${i === 0 && s.act?.uid === uid ? ' now' : ''}${u.side === 'enemy' ? ' fig' : ''}"><img alt="" src="${src}"></i>`; }).join('');
+}
 const stat = (uid) => { let o2 = stats.get(uid); if (!o2) stats.set(uid, o2 = { dmg: 0, heal: 0, taken: 0 }); return o2; };
 function applyHits(e, quiet = false) {
 const by = e.id ? unitOf(s, e.id) : null;
 for (const h of e.hits) { const t = unitOf(s, h.id), v = (h.dmg || 0) + (h.absorbed || 0); if (by?.side === 'hero' && t?.side === 'enemy' && v) { stat(by.uid).dmg += v; if (e.ult) cxSum += v; } if (by?.side === 'hero' && h.heal) stat(by.uid).heal += h.heal; if (t?.side === 'hero' && v) stat(t.uid).taken += v; }
 let stop = 0, quake = 0, nth = 0;
+if (e.chain) for (const h of e.hits) { const ck = `${e.id}:${h.id}`; if (h.crit) chainCrit.add(ck); }
 const plain = !(e.skill && SH.on && by?.side === 'hero');
 for (const h of e.hits) {
 const t = unitOf(s, h.id); if (!t) continue;
 const b = body(t);
 if (h.dmg || h.absorbed) {
 const kind = !h.dmg ? 'shield' : h.crit ? 'crit' : e.ult ? 'ult' : t.side === 'hero' ? 'hurt' : 'dmg';
-if (!quiet) FX.number(b.x, b.y - b.h * 0.62, kind === 'crit' ? `${h.dmg}${T.critMark}` : String(h.dmg || h.absorbed), { kind, key: h.id, delay: Math.min(5, nth++) * NUM.gap, el: h.el ?? 0 });
+if (!quiet && e.chain) FX.number(b.x, b.y - b.h * 0.62, '', { kind, key: h.id, el: h.el ?? 0, sum: `c${e.id}:${h.id}`, add: (h.dmg || 0) + (h.absorbed || 0), mark: T.critMark });
+else if (!quiet) FX.number(b.x, b.y - b.h * 0.62, kind === 'crit' ? `${h.dmg}${T.critMark}` : String(h.dmg || h.absorbed), { kind, key: h.id, delay: Math.min(5, nth++) * NUM.gap, el: h.el ?? 0 });
 if (h.crit && SH.on) critAt.set(h.id, time + 0.24);
 const away = by ? (t.x >= by.x ? 1 : -1) : -t.facing, shot = e.shot, HL = by?.side === 'hero' && !e.ult ? lookOf(by.id) : null;
 if (!plain) {  }
@@ -731,7 +749,7 @@ else if (shot === 'heal') FX.stars(b.x, b.y, { color: '160,255,170' });
 else { FX.stars(b.x, b.y); if (h.crit) FX.sparks(b.x, b.y, away, { n: 6 }); }
 if (SH.on && by?.side === 'hero' && e.kind === 'normal') SH.hitSpark(by, b.x, b.y, away);
 if (h.crit && plain) { const melee = shot === 'slash', bx = b.x, by2 = b.y, sz = b.h * (melee ? 1.0 : 0.75), rot = Math.random() * 0.6 - 0.3; FX.raw({ kind: 'draw', max: 0.24, fn: (g2, k) => { FX.sprite(g2, melee ? (Math.random() < 2 ? 'slash-violet' : '') : 'burst-star', bx, by2, sz * (1 + k * 0.2), sz * (1 + k * 0.2), 1 - k, away > 0 ? rot : Math.PI + rot); } }); }
-if (e.kind !== 'burn') stop = Math.max(stop, e.ult ? 0.12 : h.crit ? 0.06 : 0.03); if (e.ult) quake = Math.max(quake, 2); else if (h.crit) quake = Math.max(quake, 1);
+if (e.kind !== 'burn' && (!e.chain || e.last)) stop = Math.max(stop, e.ult ? 0.12 : h.crit || (e.chain && chainCrit.has(`${e.id}:${h.id}`)) ? 0.06 : 0.03);  if (e.ult) quake = Math.max(quake, 2); else if (h.crit) quake = Math.max(quake, 1);
 const fly = h.killed && t.side === 'enemy' && (e.ult || h.crit);
 const ua = uaOf(t);
 if (fly) anim.set(h.id, { type: 'fly', t0: time, len: 0.6, dir: away });
@@ -747,6 +765,7 @@ if (h.shield) fx.pulses.push({ x: b.x, y: b.y, r: b.h * 0.55, life: 0, max: 0.5,
 if (h.refund > 0 && by) { const bb = body(by); FX.number(bb.x, bb.y - bb.h * 0.78, T.enGain(h.refund), { kind: 'energy', key: `en${by.uid}`, delay: 0.2 }); FX.ring(bb.x, bb.y, bb.h * 0.5, '205,184,255', { max: 0.4, width: 3 }); }
 if (h.pulled && h.from) pullHint(t, h.from);
 }
+if (e.chain && e.last) for (const h of e.hits) chainCrit.delete(`${e.id}:${h.id}`);
 if (stop && fixedView()) { for (const h of e.hits) if (h.dmg || h.absorbed) frozen.set(h.id, Math.max(frozen.get(h.id) ?? 0, time + Math.min(stop, 0.06) / speed)); }
 else if (stop) FX.hitStop(stop);
 if (quake === 2) FX.shake(geo().colW * 0.16, 0.3); else if (quake === 1) FX.shake(geo().colW * 0.06, 0.12);
@@ -925,6 +944,19 @@ const b = body(t), r = 22; g.save(); g.globalAlpha = 0.9; g.translate(b.x, b.y -
 }
 function shards(t) { const b = body(t), c = FORM_ENEMIES[t.id]?.color ?? '255,255,255'; for (let i = 0; i < (FX.low() ? 4 : 8); i++) { const a = (i / 8) * TAU + Math.random() * 0.5, v = 80 + Math.random() * 120; FX.raw({ kind: 'dot', x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 260, max: 0.45 + Math.random() * 0.2, size: 2 + Math.random() * 2, color: c, drag: 1.4, glow: true }); } }
 let starTex = null;
+function turnMarks(g, u, x, y, sc) {
+const pulse = reduced ? 1 : 0.8 + 0.2 * Math.sin(time * 7);
+if (s.act.uid === u.uid) {
+const c = u.side === 'hero' ? '255,214,120' : '255,96,84';
+g.save(); g.translate(x, y); g.scale(1, 0.34); g.globalCompositeOperation = 'lighter';
+const gr = g.createRadialGradient(0, 0, 18 * sc, 0, 0, 40 * sc); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(0.7, `rgba(${c},${0.35 * pulse})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 40 * sc, 0, TAU); g.fill();
+g.strokeStyle = `rgba(${c},${0.95 * pulse})`; g.lineWidth = 3 / 0.34 * 0.6; g.beginPath(); g.arc(0, 0, 31 * sc, 0, TAU); g.stroke(); g.restore();
+} else if (actTarget === u.uid) {
+g.save(); g.translate(x, y); g.scale(1, 0.34); g.strokeStyle = `rgba(255,90,80,${0.9 * pulse})`; g.lineWidth = 3 / 0.34 * 0.6;
+for (let i = 0; i < 4; i++) { const a0 = i * TAU / 4 + TAU / 16; g.beginPath(); g.arc(0, 0, 30 * sc, a0, a0 + TAU / 8); g.stroke(); }
+g.restore();
+}
+}
 function threatOf(u) {
 if (!u.alive || u.side !== 'enemy' || !(SHEET(u) || CB.has(u) || rigOf(u.id)) || u.stun > s.t) return false;
 if (u.id === 'runner') return u.cd <= 0.35 && s.units.some((v) => v.alive && v.side === 'hero');
@@ -963,6 +995,7 @@ if (fixedView()) {
 const sc = (W / LAYOUT.ref[0]) * p.k, col = u.side === 'hero' ? '80,240,210' : '255,80,80', al = off.alpha * (u.alive ? 1 : 0.4);
 g.save(); g.globalAlpha = al; g.drawImage(shadowTex(), p.x - 28 * sc, p.y - 8 * sc, 56 * sc, 16 * sc);
 g.translate(p.x, p.y); g.scale(1, 0.34); g.strokeStyle = `rgba(${col},0.45)`; g.lineWidth = 2 / 0.34 * 0.6; g.beginPath(); g.arc(0, 0, 24 * sc, 0, TAU); g.stroke(); g.restore();
+if (s.turn && phase === 'fight' && u.alive && s.act && !s.act.lead) turnMarks(g, u, p.x, p.y, sc);
 } else {
 const sr = geo().colW * 0.4 * p.k * (u.side === 'enemy' ? Math.max(0.85, (ENEMY_H[u.id] ?? 0.62) * 1.25) : 1), col = u.side === 'hero' ? '80,240,210' : '255,80,80', al = off.alpha * (u.alive ? 1 : 0.4);
 g.save(); g.translate(p.x, p.y); g.scale(1, 0.36);
@@ -1089,7 +1122,7 @@ function finishNow() {
 if (ended) return; ended = true;
 if (!endInfo) { const e = []; for (let i = 0; i < 3000 && s.phase === 'fight'; i++) e.push(...step(s)); endInfo = e.find((x) => x.type === 'end'); }
 const heroes = s.units.filter((u) => u.side === 'hero');
-opts.onEnd?.({ won: s.phase === 'won', stars: s.stars ?? 0, time: Math.round(s.t), survivors: heroes.filter((u) => u.alive).length, total: heroes.length, skipped: skipping, stats: heroes.map((u) => { const t = s.tally?.[u.uid]; return { id: u.id, alive: u.alive, ...(t ? { dmg: t.dmg, heal: t.heal, taken: t.taken, shield: t.shield } : stats.get(u.uid) ?? { dmg: 0, heal: 0, taken: 0 }) }; }) });
+opts.onEnd?.({ won: s.phase === 'won', stars: s.stars ?? 0, time: Math.round(s.t), ...(s.turn ? { turns: Math.max(1, Math.ceil(s.t / s.len - 1e-6)), acts: s.actN } : {}), survivors: heroes.filter((u) => u.alive).length, total: heroes.length, skipped: skipping, stats: heroes.map((u) => { const t = s.tally?.[u.uid]; return { id: u.id, alive: u.alive, ...(t ? { dmg: t.dmg, heal: t.heal, taken: t.taken, shield: t.shield } : stats.get(u.uid) ?? { dmg: 0, heal: 0, taken: 0 }) }; }) });
 }
 function show(which) {
 root.classList.toggle('fm-dep', which === 'deploy');
@@ -1121,6 +1154,7 @@ const fast = ids.filter((id) => SH.on && SH.canUlt(id));
 s = createBattle({ ...opts.setupOf(cells), ...(fast.length ? { ultDelay: Object.fromEntries(fast.map((id) => [id, 0.05])) } : {}), seed: opts.seed || Date.now() % 100000 });
 Q('.fm-title small').textContent = ''; Q('.fm-title b').textContent = opts.title ?? '';
 show('fight'); spread.clear(); relayout(); for (const [id, o2] of lay) spread.set(id, { ...o2 }); buildAvatars(); paintHud(); banner(T.fight);
+actTarget = null; orderKey = ''; if (s.turn && opts.coachTurn) { opts.coachTurn = false; later(1.2, () => { if (phase !== 'fight') return; coach(T.coachTurn, 'ult'); opts.onCoach?.('formturn'); later(5.5, hush); }); }
 }
 const elPaths = {};
 function elBadge(g, el, x, y, size) {
