@@ -1,5 +1,7 @@
 import { FM128_CSS } from '@ns/src/ui/hud128.js';
-import { BOARD, ENERGY, FIXED, FORM_ENEMIES, FORM_HEROES, FORM_TEXT as T } from '@ns/src/data/formation.js';
+import { BATTLE_BODY, BOARD, ENERGY, FIXED, FORM_ENEMIES, FORM_HEROES, FORM_TEXT as T } from '@ns/src/data/formation.js';
+import { createChibi } from '@ns/src/formation/chibi.js';
+import { tintOf } from '@ns/src/formation/tint.js';
 import { ELEMENTS } from '@ns/src/data/elements.js';
 import { GLYPH_D, charBadge, charEdge, elemBadge, stageElemLine } from '@ns/src/meta/elements-ui.js';
 import { weakTo } from '@ns/src/data/elements.js';
@@ -312,8 +314,9 @@ ultMode: () => o.ultMode?.() ?? (o.cutin?.() === false ? 'lite' : 'first'), free
 fixed: () => fixedView(),
 portraitOf: (id) => o.portraitOf?.(id) ?? '', nameOf: (u) => nameOf(u), speed: () => speed, sfx: (n) => opts.sfx?.(n, { tempo: speed }), duck: (on) => opts.duck?.(on) });
 root.addEventListener('pointerdown', (ev) => { if (SH.busy() && !ev.target.closest?.('.fm-top,.fm-pz')) SH.tap(); });
-const uaOf = (u) => { if (SH.has(u)) return null; const R = rigOf(u.id); if (!R) return null; let a = uas.get(u.uid); if (!a) { a = createUnitAnim(R); uas.set(u.uid, a); } return a; };
+const uaOf = (u) => { if (SHEET(u) || CB.has(u)) return null; const R = rigOf(u.id); if (!R) return null; let a = uas.get(u.uid); if (!a) { a = createUnitAnim(R); uas.set(u.uid, a); } return a; };
 const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+const CB = createChibi({ loadImg }), SHEET = (u) => !BATTLE_BODY.chibi && SH.has(u);
 const ready = Promise.all([loadAssets('assets/defense/', o.avatarOf ?? null), fetch('assets/formation/manifest.json').then((r) => (r.ok ? r.json() : [])).catch(() => [])])
 .then(async ([a, list]) => { assets = a; await Promise.all([...list.filter((f) => f.endsWith('.webp') && !f.startsWith('rig-') && !f.startsWith('vfx/')).map(async (f) => { side[f.replace('.webp', '')] = await loadImg(`assets/formation/${f}`); }),
 ...list.filter((f) => f.startsWith('vfx/')).map(async (f) => { const k = f.slice(4, -5); vfxUrl[k] = `assets/formation/${f}`; const im = await loadImg(vfxUrl[k]); if (im) { FX.sprites[k] = im; im.decode?.().catch(() => {}); } else delete vfxUrl[k]; }),
@@ -663,27 +666,27 @@ function onEvent(e) {
 if (e.type === 'move') {  }
 else if (e.type === 'attack') {
 const u = unitOf(s, e.id), t = unitOf(s, e.target), ua = uaOf(u);
-const orb = fixedView() && u.side === 'enemy' && u.id === 'runner' && SH.has(u);
+const orb = fixedView() && u.side === 'enemy' && u.id === 'runner' && SHEET(u);
 const lunged = !orb && fixedView() && SH.lunge(u, t, e.impact);
 if (orb && t) fx.shots.push({ shot: 'orb', id: u.id, from: (() => { const b = body(u); return { x: b.x - b.h * 0.35, y: b.y - b.h * 0.12 }; })(), to: t.uid, life: -e.impact * 0.45, max: e.impact * 0.55, seed: Math.random() });
 if (fixedView() && !lunged && t && u.side === 'hero' && e.shot === 'slash' && !SH.offset(u) && !reduced) flySlash(u, t, e.impact);
 if (e.charge) ENEMY_FX.charge(C, u);
-if (SH.attack(u, e)) {  } else if (ua) ua.play('attack'); else anim.set(u.uid, { type: 'attack', t0: time, len: 0.26, melee: e.shot === 'slash' && !lunged, dir: u.facing });
+if (SHEET(u) && SH.attack(u, e)) {  } else if (CB.play(u, 'attack')) {  } else if (ua) ua.play('attack'); else anim.set(u.uid, { type: 'attack', t0: time, len: 0.26, melee: e.shot === 'slash' && !lunged, dir: u.facing });
 const LK = lookOf(u.id);
 if (u.side === 'hero') opts.sfx?.(e.shot === 'slash' ? 'atk_slash' : 'atk_cast', { tempo: speed });
 if (LK && e.shot !== 'slash') { const m0 = tip(u), d0 = u.facing, s0 = geo().colW * 0.3; FX.raw({ kind: 'draw', max: 0.16, fn: (g2, k) => drawCast(g2, LK, m0.x, m0.y, d0 > 0 ? 0 : Math.PI, s0, k) }); }
 if (e.shot !== 'slash' && t && !lunged && !orb) fx.shots.push({ shot: e.shot, id: u.id, from: tip(u), to: t.uid, life: -(e.windup ?? 0), max: Math.max(0.06, e.impact - (e.windup ?? 0)), seed: Math.random() });
-} else if (e.type === 'skill') { const u = unitOf(s, e.id), t = unitOf(s, e.target); SH.skill(u, t, e); log(T.logSkill(nameOf(u), T.skillName[u.id] ?? '')); }
+} else if (e.type === 'skill') { const u = unitOf(s, e.id), t = unitOf(s, e.target); SH.skill(u, t, e); if (!SHEET(u) && !CB.play(u, 'skill')) uaOf(u)?.play('skill'); log(T.logSkill(nameOf(u), T.skillName[u.id] ?? '')); }
 else if (e.type === 'ult') {
 const u = unitOf(s, e.id), ua = uaOf(u);
 if (u?.side === 'hero' && !chainHud(s, cxHold).on) { cxSum = 0; cxWho = [u]; }
 if (u?.side === 'hero') { opts.sfx?.('ult_charge', { tempo: speed }); ultSnd.add(e.id); const L = opts.ultLine?.(u.id); if (L) later(1.1 / speed, () => { if (!u.alive) return; const b = body(u); FX.number(b.x, b.y - b.h * 1.08, L, { kind: 'ult' }); }); }
 if (u.side === 'hero') { const has = SH.has(u), path = ultPath(has, has && SH.ult(u, e)); if (path !== 'cutin') { log(T.logUlt(nameOf(u))); return; } }
 if (u.side === 'hero') { const d = cutin(u); freeze = Math.max(freeze, d); log(T.logUlt(nameOf(u))); later(d, () => ULT_FX[e.kind]?.cast(C, u, e)); }
-if (ua) ua.play(u.side === 'enemy' ? 'attack' : 'skill'); else anim.set(u.uid, { type: u.side === 'hero' ? 'skill' : 'attack', t0: time + freeze, len: 0.45, melee: true, dir: u.facing });
+if (CB.play(u, u.side === 'enemy' ? 'attack' : 'ult')) {  } else if (ua) ua.play(u.side === 'enemy' ? 'attack' : 'skill'); else anim.set(u.uid, { type: u.side === 'hero' ? 'skill' : 'attack', t0: time + freeze, len: 0.45, melee: true, dir: u.facing });
 } else if (e.type === 'dash') { const u = unitOf(s, e.id); anim.set(u.uid, { type: 'dash', t0: time, len: e.dur, charge: !!e.charge, from: e.from }); if (e.charge) ENEMY_FX.charge(C, u); }
 else if (e.type === 'hit') { hitSfx(e); if (e.ult && SH.ultHit(e)) return; applyHits(e); const u = unitOf(s, e.id); if (e.skill) SH.skillHit(e, u); if (e.ult && u?.side === 'hero' && !(SH.on && e.kind === 'aegis')) ULT_FX[e.kind]?.impact(C, u, e.hits.map((h) => unitOf(s, h.id)).filter((t) => t && t.side !== u.side), s.units.filter((m) => m.alive && m.side === u.side), e); }
-else if (e.type === 'boom') { const u = unitOf(s, e.id); log(T.logBoom(nameOf(u))); const go = () => { ENEMY_FX.boom(C, u); applyHits({ hits: e.hits, kind: 'boom' }); }; if (opts.show && SH.has(u)) later(0.25 / speed, go); else go(); }
+else if (e.type === 'boom') { const u = unitOf(s, e.id); log(T.logBoom(nameOf(u))); const go = () => { ENEMY_FX.boom(C, u); applyHits({ hits: e.hits, kind: 'boom' }); }; if (opts.show && SHEET(u)) later(0.25 / speed, go); else go(); }
 else if (e.type === 'summon') {
 const b = unitOf(s, e.by), w = unitOf(s, e.id), ua = b && uaOf(b); if (ua) ua.play(rigOf(b.id)?.anims?.summon ? 'summon' : 'attack');
 ENEMY_FX.summon(C, b, e.x, e.y); anim.set(w.uid, { type: 'born', t0: time, len: 0.45 }); relayout(); spread.set(w.uid, { ...(lay.get(w.uid) ?? { x: 0, y: 0 }) });
@@ -699,7 +702,7 @@ else if (e.type === 'kill') { const by = unitOf(s, e.by), t = unitOf(s, e.id); i
 else if (e.type === 'end') {
 endInfo = e; endAt = time + (skipping ? 0 : opts.show && e.won ? 2.6 : e.won ? 1.6 : 1.4);
 if (opts.weekly) { wordHunt(); endAt = time + (skipping ? 0 : 1.6); } else { word(e.won); if (!e.won && e.timeUp) banner(T.timeUp); }
-if (e.won) for (const u of s.units) if (u.side === 'hero' && u.alive) { const ua = uaOf(u); if (SH.win(u)) continue; if (ua) ua.play('win'); else anim.set(u.uid, { type: 'win', t0: time, len: 1.2 }); }
+if (e.won) for (const u of s.units) if (u.side === 'hero' && u.alive) { const ua = uaOf(u); if (SHEET(u) && SH.win(u)) continue; if (CB.play(u, 'win')) continue; if (ua) ua.play('win'); else anim.set(u.uid, { type: 'win', t0: time, len: 1.2 }); }
 }
 }
 const stat = (uid) => { let o2 = stats.get(uid); if (!o2) stats.set(uid, o2 = { dmg: 0, heal: 0, taken: 0 }); return o2; };
@@ -733,8 +736,9 @@ const fly = h.killed && t.side === 'enemy' && (e.ult || h.crit);
 const ua = uaOf(t);
 if (fly) anim.set(h.id, { type: 'fly', t0: time, len: 0.6, dir: away });
 else if (e.kind === 'pierce' && !h.killed) anim.set(h.id, { type: 'push', t0: time, len: 0.35, dir: away });
+else if (CB.has(t)) { CB.play(t, h.killed ? 'down' : 'hit'); if (h.killed) { const D = CB.sheets[t.id].actions.down, dl = D.frames / (D.fps ?? CB.sheets[t.id].fps ?? 12) / speed; anim.set(h.id, { type: 'down', t0: time, len: dl + 0.5, hold: dl }); } flashAt.set(h.id, time + 0.16); }
 else if (ua) { if (h.killed) ua.play('die'); else if (ua.current() === 'idle' || ua.current() === 'walk') ua.play('hit'); flashAt.set(h.id, time + 0.16); }
-else { const dl = SH.onHit(t, h.killed); if (dl) anim.set(h.id, { type: 'down', t0: time, len: dl + 0.5, hold: dl }); else if (t.side === 'enemy' && SH.has(t)) { if (h.killed) { const bomb = t.id === 'bomber'; anim.set(h.id, { type: 'die', t0: time, len: (bomb ? 0.25 : 0) + 0.18, hold: bomb ? 0.25 : 0, shrink: true, dir: t.facing }); if (!bomb) shards(t); } else anim.set(h.id, { type: 'hit', t0: time, len: 0.12, dir: t.facing, quick: true }); }
+else { const dl = SHEET(t) ? SH.onHit(t, h.killed) : 0; if (dl) anim.set(h.id, { type: 'down', t0: time, len: dl + 0.5, hold: dl }); else if (t.side === 'enemy' && SHEET(t)) { if (h.killed) { const bomb = t.id === 'bomber'; anim.set(h.id, { type: 'die', t0: time, len: (bomb ? 0.25 : 0) + 0.18, hold: bomb ? 0.25 : 0, shrink: true, dir: t.facing }); if (!bomb) shards(t); } else anim.set(h.id, { type: 'hit', t0: time, len: 0.12, dir: t.facing, quick: true }); }
 else anim.set(h.id, { type: h.killed ? 'die' : 'hit', t0: time, len: h.killed ? 0.7 : 0.2, dir: t.facing }); }
 if (ua && !fly) flashAt.set(h.id, time + 0.16); else if (fly) flashAt.set(h.id, time + 0.2);
 }
@@ -864,19 +868,25 @@ function paintTo(G, u, x, y, h, { flip = false, lean = 0, alpha = 1, flash = 0, 
 if ((opts.weekly || opts.bossSkin) && u.side === 'enemy' && u.cfg?.boss) {
 const W = opts.weekly || opts.bossSkin, gr = G.createRadialGradient(x, y, 0, x, y, h * 0.55); gr.addColorStop(0, `rgba(${W.color},.55)`); gr.addColorStop(1, `rgba(${W.color},0)`);
 G.save(); G.fillStyle = gr; G.beginPath(); G.ellipse(x, y, h * 0.55, h * 0.16, 0, 0, Math.PI * 2); G.fill();
-const done = SH.draw(G, u, x, y, h, { flip, lean, alpha, flash, scale, hue: W.hue }); G.restore(); if (done) return;
+const done = SHEET(u) ? SH.draw(G, u, x, y, h, { flip, lean, alpha, flash, scale, hue: W.hue }) : false; G.restore(); if (done) return;
+if (!SHEET(u) && W.hue != null) { paintBody(G, u, x, y, h, { flip, lean, alpha, flash, scale, breathe, hue: W.hue }); return; }
 }
-if (SH.draw(G, u, x, y, h, { flip, lean, alpha, flash, scale })) return;
-if (opts.show && SH.still(G, u, x, y, h, { flip, lean, alpha, flash, scale, breathe })) return;
+paintBody(G, u, x, y, h, { flip, lean, alpha, flash, scale, breathe });
+}
+function paintBody(G, u, x, y, h, { flip = false, lean = 0, alpha = 1, flash = 0, scale = 1, breathe = 1, hue = null } = {}) {
+if (SHEET(u) && SH.draw(G, u, x, y, h, { flip, lean, alpha, flash, scale })) return;
+if (CB.draw(G, u, x, y, h, { flip, lean, alpha, flash, scale })) return;
+if (!BATTLE_BODY.chibi && opts.show && SH.still(G, u, x, y, h, { flip, lean, alpha, flash, scale, breathe })) return;
 const ua = uaOf(u);
 if (ua) {
-const R = rigOf(u.id), sc = h / R.height, al = alpha * ua.alpha();
+const R0 = rigOf(u.id), R = hue == null ? R0 : { ...R0, image: tintOf(R0.image, hue) }, sc = h / R.height, al = alpha * ua.alpha();
 G.save(); G.translate(x, y); if (lean) { G.translate(0, -h * 0.45); G.rotate(lean); G.translate(0, h * 0.45); } if (flip) G.scale(-1, 1); drawPose(G, R, ua.pose, 0, 0, sc * scale, al);
 if (flash > 0.05) { G.globalCompositeOperation = 'lighter'; drawPose(G, R, ua.pose, 0, 0, sc * scale, al * flash * 0.6); }
 G.restore(); return;
 }
 const im = side[`${u.side === 'hero' ? 'hero' : 'enemy'}-${u.id}`];
-if (im) figure(im, x, y, h, { flip, lean, alpha, flash, breathe, scale }, G);
+if (im) figure(hue == null ? im : tintOf(im, hue), x, y, h, { flip, lean, alpha, flash, breathe, scale }, G);
+else if (BATTLE_BODY.chibi && opts.show) SH.still(G, u, x, y, h, { flip, lean, alpha, flash, scale, breathe });
 }
 let scr = null;
 function shade(G, u, x, y, h, color, alpha = 1, spread = 0) {
@@ -916,7 +926,7 @@ const b = body(t), r = 22; g.save(); g.globalAlpha = 0.9; g.translate(b.x, b.y -
 function shards(t) { const b = body(t), c = FORM_ENEMIES[t.id]?.color ?? '255,255,255'; for (let i = 0; i < (FX.low() ? 4 : 8); i++) { const a = (i / 8) * TAU + Math.random() * 0.5, v = 80 + Math.random() * 120; FX.raw({ kind: 'dot', x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 260, max: 0.45 + Math.random() * 0.2, size: 2 + Math.random() * 2, color: c, drag: 1.4, glow: true }); } }
 let starTex = null;
 function threatOf(u) {
-if (!u.alive || u.side !== 'enemy' || !SH.has(u) || u.stun > s.t) return false;
+if (!u.alive || u.side !== 'enemy' || !(SHEET(u) || CB.has(u) || rigOf(u.id)) || u.stun > s.t) return false;
 if (u.id === 'runner') return u.cd <= 0.35 && s.units.some((v) => v.alive && v.side === 'hero');
 if (u.id === 'bomber') return u.hp < u.max * 0.3 && Math.sin(time * 12) > 0;
 if (u.id === 'boss') return (u.cfg.charge && u.chargeT <= 0.35) || (u.cfg.summon && u.summonT <= 0.35) || u.energy >= 96;
@@ -929,7 +939,7 @@ const r = 12 * sc * (1 + 0.15 * Math.sin(time * 18)); g.save(); g.globalAlpha = 
 }
 function drawUnit(u, dt) {
 if ((frozen.get(u.uid) ?? 0) > time) dt = 0;
-SH.update(u, dt * (phase === 'fight' && freeze <= 0 ? speed : 1) * SH.timeK(), dt * speed);
+SH.update(u, dt * (phase === 'fight' && freeze <= 0 ? speed : 1) * SH.timeK(), dt * speed); CB.update(u, dt * (phase === 'fight' && freeze <= 0 ? speed : 1) * SH.timeK());
 const ua = uaOf(u), moving = u.mv !== null && phase === 'fight' && anim.get(u.uid)?.type !== 'dash';
 if (ua) {
 if (u.alive && ua.base() !== 'win') ua.setBase(moving ? 'walk' : 'idle');
@@ -946,8 +956,8 @@ else if (fixedView()) { const so = layOf(u, dt); p.x += so.x; p.y += so.y; }
 const mv = u.alive && phase === 'fight' ? SH.offset(u) : null;
 if (mv) { p.x += mv.dx; p.y += mv.dy; off.alpha *= mv.alpha; off.lean += mv.lean ?? 0; }
 let x = p.x + off.dx, y = p.y + off.dy - (mv?.lift ?? 0);
-if (u.id === 'runner' && u.side === 'enemy' && SH.has(u) && opts.show) y -= (FLOAT.lift + (reduced ? 0 : FLOAT.amp * Math.sin(time * TAU / FLOAT.period))) * (W / LAYOUT.ref[0]) * p.k;
-const sheet = SH.has(u);
+if (u.id === 'runner' && u.side === 'enemy' && SHEET(u) && opts.show) y -= (FLOAT.lift + (reduced ? 0 : FLOAT.amp * Math.sin(time * TAU / FLOAT.period))) * (W / LAYOUT.ref[0]) * p.k;
+const sheet = SHEET(u) || CB.has(u);
 if (!ua && moving && !reduced && !sheet) { y -= Math.abs(Math.sin(time * 11 + u.x)) * h * 0.05; off.lean += u.facing * 0.05; }
 if (fixedView()) {
 const sc = (W / LAYOUT.ref[0]) * p.k, col = u.side === 'hero' ? '80,240,210' : '255,80,80', al = off.alpha * (u.alive ? 1 : 0.4);
@@ -1087,7 +1097,7 @@ Q('.fm-deploy').hidden = which !== 'deploy'; Q('.fm-hud').hidden = which !== 'fi
 Q('.fm-pre').hidden = which !== 'deploy' || !opts.presets; Q('[data-elemchip]').hidden = which !== 'deploy' || !ELEMENTS[opts.elem]; if (which !== 'deploy') root.querySelector('.ec97,.fm-rn')?.remove();
 Q('[data-back]').hidden = which !== 'deploy'; Q('[data-auto]').hidden = which !== 'fight'; Q('[data-speed]').hidden = which !== 'fight'; Q('[data-skip]').hidden = which !== 'fight' || !opts.canSkip; Q('[data-pause]').hidden = which !== 'fight' || !opts.onRetreat;
 }
-function reset() { cxHold = -1; cxN = 0; cxSum = 0; cxWho = []; sealKey = ''; Q('.fm-seals').classList.remove('on'); Q('.fm-chainbar').classList.remove('on', 'bump'); stats.clear(); frozen.clear(); paused = false; coachHeld = false; pzHold = 0; Q('.fm-pz').hidden = true; SH.reset(); critAt.clear(); spread.clear(); cutSeen.clear(); ended = false; skipping = false; acc = 0; freeze = 0; endInfo = null; coached = false; anim.clear(); uas.clear(); flashAt.clear(); for (const k of Object.keys(fx)) fx[k].length = 0; FX.clear(); delayed.length = 0; logLines.length = 0; Q('.fm-log').querySelectorAll('p').forEach((p) => p.remove()); Q('.fm-banner').classList.remove('on', 'stay'); Q('.fm-word').classList.remove('on'); Q('.fm-ci').classList.remove('on', 'lite'); Q('.fm-lite').classList.remove('on'); hush(); }
+function reset() { CB.reset(); cxHold = -1; cxN = 0; cxSum = 0; cxWho = []; sealKey = ''; Q('.fm-seals').classList.remove('on'); Q('.fm-chainbar').classList.remove('on', 'bump'); stats.clear(); frozen.clear(); paused = false; coachHeld = false; pzHold = 0; Q('.fm-pz').hidden = true; SH.reset(); critAt.clear(); spread.clear(); cutSeen.clear(); ended = false; skipping = false; acc = 0; freeze = 0; endInfo = null; coached = false; anim.clear(); uas.clear(); flashAt.clear(); for (const k of Object.keys(fx)) fx[k].length = 0; FX.clear(); delayed.length = 0; logLines.length = 0; Q('.fm-log').querySelectorAll('p').forEach((p) => p.remove()); Q('.fm-banner').classList.remove('on', 'stay'); Q('.fm-word').classList.remove('on'); Q('.fm-ci').classList.remove('on', 'lite'); Q('.fm-lite').classList.remove('on'); hush(); }
 const decoded = new Set();
 let starting = false;
 const foesOf = (cs) => { const cfg = opts.setupOf(cs), t = new Set((cfg.waves ?? [cfg.enemies ?? []]).flat().map((c) => c[2])); if (t.has('boss')) t.add('walker'); return [...t]; };
@@ -1124,6 +1134,7 @@ g.restore();
 async function open(op) {
 if (!isReady) { root.hidden = false; resize(); Q('.fm-load b').textContent = T.loading; Q('.fm-load').hidden = false; }
 await ready;
+if (BATTLE_BODY.chibi) await CB.load([...(op.roster ?? []), ...(op.cells ?? []).map((c) => c.id), 'walker', 'runner', 'armor', 'bomber', 'boss']);
 if (op.bgSrc && !side[op.bg]) { root.hidden = false; resize(); Q('.fm-load b').textContent = T.loading; Q('.fm-load').hidden = false; side[op.bg] = await loadImg(op.bgSrc); }
 if (op.show) SH.loadStills([...(op.roster ?? []), 'walker', 'runner', 'armor', 'bomber', 'boss']);
 Q('.fm-load').hidden = true; Q('.fm-boss').hidden = true; Q('.fm-wdmg').hidden = true; opts = op; speed = Math.min(op.speed ?? 1, op.speed3 ? 3 : 2); reset(); cells = (op.cells ?? []).map((c) => ({ ...c })); preK = op.presets?.k ?? 0;
