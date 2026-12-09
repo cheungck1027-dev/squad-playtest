@@ -1,3 +1,5 @@
+import { DF128_CSS } from '@ns/src/ui/hud128.js';
+import { stageN } from '@ns/src/ui/stage119.js';
 import { BURST, DT, MAX_STACK, TEXT, upgradeOf } from '@ns/src/data/defense.js';
 import { createGame, nearCount, spawnEnemy, step } from '@ns/src/defense/sim.js';
 import { botInput } from '@ns/src/defense/bot.js';
@@ -132,14 +134,14 @@ export const DEFENSE_CSS = `
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 export function createDefenseSession(o) {
 const root = o.root; root.classList.add('df');
-if (!document.getElementById('df-css')) { const st = el('style'); st.id = 'df-css'; st.textContent = DEFENSE_CSS; document.head.append(st); }
+if (!document.getElementById('df-css')) { const st = el('style'); st.id = 'df-css'; st.textContent = DEFENSE_CSS + DF128_CSS; document.head.append(st); }
 const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const audio = createAudio({ volume: o.volume ?? (() => 1) }); audio.setMuted(!!o.muted);
 const cv = el('canvas'); cv.setAttribute('aria-label', TEXT.wall);
 const hud = el('div', 'df-hud', `
-    <div class="df-top"><div class="df-stage"><b></b><small><span data-df="clock">0:00</span>・<span data-df="wave"></span></small></div>
+    <div class="df-top"><div class="df-stage"><b></b><small><span data-df="clock">0:00</span></small></div>
       <button class="df-bead" type="button" data-df="speed" aria-label="${TEXT.speed}">×1</button>${o.muteButton ? `<button class="df-bead" type="button" data-df="mute"></button>` : ''}<button class="df-bead" type="button" data-df="pause" aria-label="${TEXT.pause}">${dfIcon('pause')}</button></div>
-    <div class="df-bars"><div class="df-xp"><span data-df="lv">Lv 1</span><i><b></b></i></div><div class="df-wall"><span>${TEXT.wall}</span><i><b></b><u></u></i><em></em></div><div class="df-boss" hidden><span>${TEXT.boss}</span><i><b></b></i></div></div>
+    <div class="df-bars"><div class="df-row2"><div class="df-wall"><span>${TEXT.wall}</span><i><b></b><u></u></i><em></em></div><div class="df-wv"><span>${TEXT.waveCap}</span><b data-df="wave"></b></div></div><div class="df-xp"><span data-df="lv">Lv 1</span><i><b></b></i></div><div class="df-boss" hidden><span>${TEXT.boss}</span><i><b></b></i></div></div>
     <div class="df-banner" aria-live="polite"></div><div class="df-edge"></div><div class="df-warn">${TEXT.near}</div>
     <div class="df-cutin"><img alt=""><b>${TEXT.burst}</b></div><div class="df-coach"></div>
     <button class="df-ult" type="button" aria-label="${TEXT.burst}"><i></i><span>${TEXT.burst}</span></button>`);
@@ -158,6 +160,7 @@ function layout() {
 if (!R || !root.clientWidth) return;
 still = 0;
 const sab = parseFloat(getComputedStyle(root).getPropertyValue('--df-sab')) || parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
+root.style.setProperty('--dfz', String(stageN(root.clientWidth, root.clientHeight)));
 R.resize(root.clientWidth, root.clientHeight, sab, Math.min(2, globalThis.devicePixelRatio || 1));
 const bars = Q('.df-bars'); if (bars) R.setTopSafe(bars.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 8);
 }
@@ -206,7 +209,7 @@ else if (e.type === 'won' || e.type === 'lost') { audio.play(e.type === 'won' ? 
 }
 function paintHud() {
 const t = Math.floor(s.t); $('clock').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-$('wave').textContent = s.endless ? TEXT.wave(s.wave.n) : `${Math.min(s.wave.n, s.waves)} / ${s.waves}`;
+$('wave').textContent = s.endless ? String(s.wave.n) : `${Math.min(s.wave.n, s.waves)} / ${s.waves}`;
 $('lv').textContent = TEXT.lv(s.level); Q('.df-xp b').style.width = `${Math.min(100, s.xp / s.need * 100)}%`;
 const p = s.burst.t > 0 ? s.burst.t / BURST.time * 100 : s.burst.charge / BURST.need * 100; ult.querySelector('i').style.setProperty('--p', p.toFixed(1)); ult.classList.toggle('ready', s.burst.charge >= BURST.need && s.burst.t <= 0);
 const wf = s.wall.hp / s.wall.max, wb = Q('.df-wall'); wb.querySelector('b').style.width = `${Math.max(0, wf * 100)}%`; wb.querySelector('u').style.width = `${Math.min(100, s.wall.shield / s.wall.max * 100)}%`; wb.classList.toggle('low', wf < 0.3); wb.classList.toggle('mid', wf >= 0.3 && wf < 0.6); wb.querySelector('em').textContent = `${Math.round(wf * 100)}%`;

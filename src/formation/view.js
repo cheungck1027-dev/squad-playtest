@@ -1,3 +1,4 @@
+import { FM128_CSS } from '@ns/src/ui/hud128.js';
 import { BOARD, ENERGY, FIXED, FORM_ENEMIES, FORM_HEROES, FORM_TEXT as T } from '@ns/src/data/formation.js';
 import { ELEMENTS } from '@ns/src/data/elements.js';
 import { GLYPH_D, charBadge, charEdge, elemBadge, stageElemLine } from '@ns/src/meta/elements-ui.js';
@@ -277,16 +278,16 @@ g.fillStyle = gr; g.beginPath(); g.ellipse(48, 64, 45, 60, 0, 0, Math.PI * 2); g
 }
 export function createFormationSession(o) {
 const root = o.root; root.classList.add('fm');
-if (!document.getElementById('fm-css')) { const st = document.createElement('style'); st.id = 'fm-css'; st.textContent = FORM_CSS + FORM97_CSS + dlg98Css('.fm.fm'); document.head.appendChild(st); }
+if (!document.getElementById('fm-css')) { const st = document.createElement('style'); st.id = 'fm-css'; st.textContent = FORM_CSS + FORM97_CSS + dlg98Css('.fm.fm') + FM128_CSS; document.head.appendChild(st); }
 root.innerHTML = `<canvas></canvas>
     <div class="fm-top"><button class="fm-btn" data-back type="button" aria-label="${T.back}">${icon('back')}</button><button class="fm-btn" data-pause type="button" hidden aria-label="${T.pause}">${icon('pause')}</button><div class="fm-title"><b></b><small></small></div><button class="fm-ec" type="button" data-elemchip hidden></button>
-      <button class="fm-btn" data-auto type="button">${T.auto}</button><button class="fm-btn" data-speed type="button">${T.speed(1)}</button><button class="fm-btn" data-skip type="button" aria-label="${T.skip}">${icon('skip')}</button></div><div class="fm-pre" hidden></div>
+      <button class="fm-btn" data-skip type="button" aria-label="${T.skip}">${icon('skip')}</button></div><div class="fm-pre" hidden></div>
     <div class="fm-clock" hidden></div><div class="fm-wdmg" hidden><small></small><b></b></div><div class="fm-boss" hidden><span></span><div></div></div><div class="fm-word"><b></b><i></i></div>
     <div class="fm-log hide" hidden><button type="button" data-log>${T.logShow}</button></div>
     <div class="fm-deploy" hidden><div class="fm-elem" hidden></div><div class="fm-mo" hidden></div><div class="fm-info"><div class="grow"><b data-bench></b><small class="fm-hint"></small></div><span data-pow></span></div><div class="fm-badgetip"></div><div class="fm-bonus"></div><div class="fm-bench"></div>
       <div class="fm-acts"><button class="fm-btn" data-rec type="button">${T.recommend}</button><button class="fm-btn" data-clear type="button">${T.clearAll}</button><button class="fm-btn pri pearl" data-go type="button">${T.start}</button></div></div>
-    <div class="fm-stip" hidden></div><div class="fm-hud" hidden><div class="fm-bars"><div class="me"></div><div class="foe"></div></div><div class="fm-ults"></div></div>
-    <div class="fm-ci"><i class="sw"></i><i class="ln"></i><div class="fr"></div><div class="nm"><b></b></div><div class="who"></div></div><div class="fm-banner"></div><div class="fm-chain"><b></b><i></i></div><div class="fm-lite"><div class="band"><i class="sl"></i><div class="eye"></div><b></b></div></div><div class="fm-chainbar"><b></b><small></small></div><div class="fm-coach"></div><div class="fm-load" hidden><i></i><b></b></div><div class="fm-pz" hidden><div class="fm-pzbox"><h3></h3><p></p><div class="fm-pzacts"></div></div></div>`;
+    <div class="fm-stip" hidden></div><div class="fm-hud" hidden><div class="fm-seals"><div class="sl"><i><small>${T.chainSeal}</small><b>1</b></i><span class="pic"></span><em></em></div><div class="sl"><i><small>${T.chainSeal}</small><b>2</b></i><span class="pic"></span><em></em></div><div class="sl"><i><small>${T.chainSeal}</small><b>3</b></i><span class="pic"></span><em></em></div></div><div class="fm-chainbar"><b></b><small></small></div><div class="fm-bars"><div class="me"></div><div class="foe"></div></div><div class="fm-ults"></div><div class="fm-hrow"><button class="fm-btn" data-auto type="button">${T.auto}</button><button class="fm-btn" data-speed type="button">${T.speed(1)}</button></div></div>
+    <div class="fm-ci"><i class="sw"></i><i class="ln"></i><div class="fr"></div><div class="nm"><b></b></div><div class="who"></div></div><div class="fm-banner"></div><div class="fm-chain"><b></b><i></i></div><div class="fm-lite"><div class="band"><i class="sl"></i><div class="eye"></div><b></b></div></div><div class="fm-coach"></div><div class="fm-load" hidden><i></i><b></b></div><div class="fm-pz" hidden><div class="fm-pzbox"><h3></h3><p></p><div class="fm-pzacts"></div></div></div>`;
 const Q = (sel) => root.querySelector(sel), cv = Q('canvas'), g = cv.getContext('2d');
 root.appendChild(Q('.fm-bars')); Q('.fm-bars').hidden = true;
 const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -294,7 +295,7 @@ let assets = null, s = null, opts = {}, speed = 1, raf = 0, last = 0, W = 0, H =
 const cutSeen = new Set(), fx = { nums: [], pulses: [], shots: [], slashes: [], beams: [] }, anim = new Map(), side = {}, rigs = {}, uas = new Map(), flashAt = new Map(), critAt = new Map(), logLines = [];
 const FX = createFx({ low: () => o.quality?.() === 'low' || o.saver?.() === true,  shake: () => o.shake?.() ?? !reduced, speed: () => speed });
 const vfxUrl = {}, delayed = [];
-let cxHold = -1, cxN = 0, cxSum = 0;
+let cxHold = -1, cxN = 0, cxSum = 0, cxWho = [], sealKey = '';
 const frozen = new Map(), stats = new Map();
 const later = (d, fn) => { if (d <= 0) fn(); else delayed.push({ at: time + d, fn }); };
 const C = { FX, get W() { return W; }, get H() { return H; }, geo: () => geo(), proj: (x, y) => proj(x, y), body: (u) => body(u), tip: (u) => tip(u), dir: (u) => u.facing || 1,
@@ -573,7 +574,7 @@ function buildAvatars() {
 const box = Q('.fm-ults'); box.innerHTML = ''; avs.clear();
 for (const u of s.units.filter((x) => x.side === 'hero')) {
 const b = document.createElement('button'); b.type = 'button'; b.className = `fm-av ${o.rarityOf?.(u.id) ?? 'sr'}`; b.dataset.unit = u.uid;
-b.innerHTML = `<img alt="" src="${o.portraitOf?.(u.id) ?? o.avatarOf?.(u.id) ?? ''}"><s></s><i></i><em>${T.ultTag}</em>${charBadge(u.id, 16, 'tl')}`; b.setAttribute('aria-label', nameOf(u));
+b.innerHTML = `<img alt="" src="${o.portraitOf?.(u.id) ?? o.avatarOf?.(u.id) ?? ''}"><s></s><i></i><b class="nm">${nameOf(u)}</b><em>${T.ultTag}</em>${charBadge(u.id, 16, 'tl')}`; b.setAttribute('aria-label', nameOf(u));
 b.addEventListener('click', () => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); tryCast(u.uid); });
 box.appendChild(b); avs.set(u.uid, b);
 }
@@ -582,7 +583,17 @@ function paintChain() {
 const H = chainHud(s, cxHold), cb = Q('.fm-chainbar'), on = H.on && phase === 'fight';
 if (on) { const n = Math.max(2, H.n, cxN); cb.firstChild.textContent = T.chainLine(n, Math.round(((FIXED.chainK[n] ?? 1) - 1) * 100)); cb.lastChild.textContent = T.chainSum(Math.round(cxSum).toLocaleString('en-US')); }
 else if (cb.classList.contains('on')) { cxN = 0; cxHold = -1; }
-cb.classList.toggle('on', on);
+cb.classList.toggle('on', on); paintSeals(on ? Math.max(2, H.n, cxN) : 0);
+}
+function paintSeals(n) {
+const box = Q('.fm-seals'), key = n ? `${n}|${cxWho.slice(0, 3).map((u) => u?.uid ?? '').join(',')}` : '';
+if (key === sealKey) return; sealKey = key; box.classList.toggle('on', n > 0); if (!n) return;
+[...box.children].forEach((el, i) => {
+const u = cxWho[i], pic = el.querySelector('.pic'), img = pic.querySelector('img'); el.classList.toggle('done', i < n - 1 && !!u); el.classList.toggle('now', i === n - 1); el.classList.toggle('empty', !u || i >= n);
+const src = u && i < n ? o.portraitOf?.(u.id) ?? o.avatarOf?.(u.id) ?? '' : '';
+if (!src) img?.remove(); else if (!img) { const m = new Image(); m.alt = ''; m.src = src; pic.append(m); } else if (img.getAttribute('src') !== src) img.src = src;
+el.querySelector('em').textContent = u && i < n ? nameOf(u) : '';
+});
 }
 function tryCast(uid) { if (phase === 'fight' && castUlt(s, uid, { manual: true })) { hush(); paintHud(); } }
 let coached = false;
@@ -665,7 +676,7 @@ if (e.shot !== 'slash' && t && !lunged && !orb) fx.shots.push({ shot: e.shot, id
 } else if (e.type === 'skill') { const u = unitOf(s, e.id), t = unitOf(s, e.target); SH.skill(u, t, e); log(T.logSkill(nameOf(u), T.skillName[u.id] ?? '')); }
 else if (e.type === 'ult') {
 const u = unitOf(s, e.id), ua = uaOf(u);
-if (u?.side === 'hero' && !chainHud(s, cxHold).on) cxSum = 0;
+if (u?.side === 'hero' && !chainHud(s, cxHold).on) { cxSum = 0; cxWho = [u]; }
 if (u?.side === 'hero') { opts.sfx?.('ult_charge', { tempo: speed }); ultSnd.add(e.id); const L = opts.ultLine?.(u.id); if (L) later(1.1 / speed, () => { if (!u.alive) return; const b = body(u); FX.number(b.x, b.y - b.h * 1.08, L, { kind: 'ult' }); }); }
 if (u.side === 'hero') { const has = SH.has(u), path = ultPath(has, has && SH.ult(u, e)); if (path !== 'cutin') { log(T.logUlt(nameOf(u))); return; } }
 if (u.side === 'hero') { const d = cutin(u); freeze = Math.max(freeze, d); log(T.logUlt(nameOf(u))); later(d, () => ULT_FX[e.kind]?.cast(C, u, e)); }
@@ -683,7 +694,7 @@ for (const id of e.ids) anim.set(id, { type: 'enter', t0: time, len: s.fixed ? 0
 relayout(); for (const id of e.ids) spread.set(id, { ...(lay.get(id) ?? { x: 0, y: 0 }) });
 for (const u of s.units) if (u.side === 'hero' && u.alive) { const b = body(u); FX.rise(b.x, b.y + b.h * 0.4, b.h * 0.25, { n: 5, color: '150,255,180', h: 50 }); }
 } else if (e.type === 'focusKill') { const t = unitOf(s, e.id); if (t) { const b = body(t); FX.number(b.x, b.y - b.h * 0.9, T.focusKill, { kind: 'ult' }); } opts.sfx?.('burst_ready'); }
-else if (e.type === 'chain') { cxN = e.n; cxHold = s.t + CHAIN_HOLD; const cb = Q('.fm-chainbar'); cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump'); paintChain(); opts.sfx?.('chain', { tempo: speed }); }
+else if (e.type === 'chain') { cxN = e.n; cxHold = s.t + CHAIN_HOLD; { const cu = unitOf(s, e.id); if (cu) cxWho[e.n - 1] = cu; } const cb = Q('.fm-chainbar'); cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump'); paintChain(); opts.sfx?.('chain', { tempo: speed }); }
 else if (e.type === 'kill') { const by = unitOf(s, e.by), t = unitOf(s, e.id); if (by && t) log(T.logKill(nameOf(by), nameOf(t))); }
 else if (e.type === 'end') {
 endInfo = e; endAt = time + (skipping ? 0 : opts.show && e.won ? 2.6 : e.won ? 1.6 : 1.4);
@@ -1076,7 +1087,7 @@ Q('.fm-deploy').hidden = which !== 'deploy'; Q('.fm-hud').hidden = which !== 'fi
 Q('.fm-pre').hidden = which !== 'deploy' || !opts.presets; Q('[data-elemchip]').hidden = which !== 'deploy' || !ELEMENTS[opts.elem]; if (which !== 'deploy') root.querySelector('.ec97,.fm-rn')?.remove();
 Q('[data-back]').hidden = which !== 'deploy'; Q('[data-auto]').hidden = which !== 'fight'; Q('[data-speed]').hidden = which !== 'fight'; Q('[data-skip]').hidden = which !== 'fight' || !opts.canSkip; Q('[data-pause]').hidden = which !== 'fight' || !opts.onRetreat;
 }
-function reset() { cxHold = -1; cxN = 0; cxSum = 0; Q('.fm-chainbar').classList.remove('on', 'bump'); stats.clear(); frozen.clear(); paused = false; coachHeld = false; pzHold = 0; Q('.fm-pz').hidden = true; SH.reset(); critAt.clear(); spread.clear(); cutSeen.clear(); ended = false; skipping = false; acc = 0; freeze = 0; endInfo = null; coached = false; anim.clear(); uas.clear(); flashAt.clear(); for (const k of Object.keys(fx)) fx[k].length = 0; FX.clear(); delayed.length = 0; logLines.length = 0; Q('.fm-log').querySelectorAll('p').forEach((p) => p.remove()); Q('.fm-banner').classList.remove('on', 'stay'); Q('.fm-word').classList.remove('on'); Q('.fm-ci').classList.remove('on', 'lite'); Q('.fm-lite').classList.remove('on'); hush(); }
+function reset() { cxHold = -1; cxN = 0; cxSum = 0; cxWho = []; sealKey = ''; Q('.fm-seals').classList.remove('on'); Q('.fm-chainbar').classList.remove('on', 'bump'); stats.clear(); frozen.clear(); paused = false; coachHeld = false; pzHold = 0; Q('.fm-pz').hidden = true; SH.reset(); critAt.clear(); spread.clear(); cutSeen.clear(); ended = false; skipping = false; acc = 0; freeze = 0; endInfo = null; coached = false; anim.clear(); uas.clear(); flashAt.clear(); for (const k of Object.keys(fx)) fx[k].length = 0; FX.clear(); delayed.length = 0; logLines.length = 0; Q('.fm-log').querySelectorAll('p').forEach((p) => p.remove()); Q('.fm-banner').classList.remove('on', 'stay'); Q('.fm-word').classList.remove('on'); Q('.fm-ci').classList.remove('on', 'lite'); Q('.fm-lite').classList.remove('on'); hush(); }
 const decoded = new Set();
 let starting = false;
 const foesOf = (cs) => { const cfg = opts.setupOf(cs), t = new Set((cfg.waves ?? [cfg.enemies ?? []]).flat().map((c) => c[2])); if (t.has('boss')) t.add('walker'); return [...t]; };
