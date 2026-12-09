@@ -34,6 +34,7 @@ export const FM128_CSS = `
 .fm-hud>.fm-chainbar b::after{right:auto;left:-9px;width:calc(100% + 18px);background:linear-gradient(90deg,rgba(201,168,106,0),#E8CB86 50%,rgba(201,168,106,0))}
 .fm-seals{position:absolute;left:0;right:0;bottom:calc(100% + 54px);display:flex;justify-content:center;gap:22px;pointer-events:none;opacity:0;transition:opacity .18s ease-out}
 .fm-seals.on{opacity:1;transition-duration:.12s}
+.fm:has(.fm-sb.live) .fm-seals.on{opacity:0;transition-duration:0s}
 .fm-seals .sl{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:64px}
 .fm-seals .sl:not(:last-child)::after{content:"";position:absolute;left:calc(100% + 4px);top:22px;width:14px;height:8px;background:linear-gradient(90deg,rgba(241,217,160,.2),#F1D9A0);clip-path:polygon(0 35%,65% 35%,65% 0,100% 50%,65% 100%,65% 65%,0 65%)}
 .fm-seals .sl>i{width:52px;height:52px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;background:radial-gradient(circle at 34% 28%,rgba(255,240,200,.18),rgba(20,16,26,.92) 64%);box-shadow:inset 0 0 0 1.5px #B8955A,0 2px 6px rgba(0,0,0,.5)}

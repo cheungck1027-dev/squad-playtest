@@ -260,6 +260,7 @@ elBan.classList.toggle('sm', short);
 { const src = V.portraitOf(u.id); let im = elBan.querySelector('img'); if (!src) im?.remove(); else { if (!im) { im = document.createElement('img'); im.alt = ''; elBan.prepend(im); } im.src = src; } }  elBan.querySelector('small').textContent = V.nameOf(u); elBan.querySelector('b').textContent = name;
 const a = SHOW_TIME.banIn, s = short ? SHOW_TIME.banStayShort : SHOW_TIME.banStay, D = a + s + SHOW_TIME.banOut, far = { opacity: 0, transform: 'translateX(-120px)' }, here = { opacity: 1, transform: 'translateX(0)' };
 banAnim?.cancel(); banAnim = elBan.animate?.([{ ...far, easing: 'ease-out' }, { ...here, offset: a / D }, { ...here, offset: (a + s) / D, easing: 'ease-in' }, far], { duration: (D * 1000) / V.speed() }) ?? null;
+{ const A = banAnim, off = () => { if (banAnim === A) elBan.classList.remove('live'); }; if (A) { elBan.classList.add('live'); A.onfinish = off; A.oncancel = off; } }
 }
 const quad = (x0, y0, x1, y1) => { const a = Math.max(0, Math.min(x0, x1)) - 0.5, b = Math.min(BOARD.cols - 1, Math.max(x0, x1)) + 0.5, c = Math.max(0, Math.min(y0, y1)) - 0.5, d = Math.min(BOARD.rows - 1, Math.max(y0, y1)) + 0.5; return [[a, c], [b, c], [b, d], [a, d]].map(([gx, gy]) => { const q = V.proj(gx, gy); return [q.x, q.y]; }); };
 const ringAt = (gx, gy, cells) => { const q = V.proj(gx, gy), rx = V.geo().colW * q.k * cells; return { x: q.x, y: q.y, rx, ry: rx * 0.42 }; };
