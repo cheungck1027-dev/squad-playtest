@@ -70,8 +70,8 @@ export const FORM_CSS = `
 .fm-bench button small{display:block;padding:1px 0 2px;font:700 11px var(--fm-sans);color:#FFF6DE;background:rgba(20,14,30,.6)}
 .fm-bench button.on{background:rgba(255,253,248,.04)}.fm-bench button.on>img,.fm-bench button.on>small,.fm-bench button.on>.el92{opacity:.32}   /* 093 甲3：只有頭像變暗，克制箭頭另一層唔跟住暗 */
 .fm-acts{display:flex;gap:6px}.fm-acts .fm-btn{flex:1}.fm-acts .pri{flex:1.6}
-.fm-ghost{position:absolute;z-index:9;width:min(16cqw,64px);pointer-events:none;transform:translate(-50%,-70%) scale(1.1);border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px #FFE9A8,0 8px 16px rgba(10,5,20,.5)}
-.fm-ghost img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 18%}
+.fm-ghost{position:absolute;z-index:9;pointer-events:none;opacity:.95;border:0;outline:0;box-shadow:none;background:none;filter:drop-shadow(0 6px 8px rgba(10,5,20,.45))}
+.fm-ghost canvas{display:block;width:100%;height:100%;margin:0;border:0;outline:0;box-shadow:none;background:transparent}
 .fm-hud{position:absolute;left:0;right:0;bottom:0;padding:4px 8px calc(var(--fm-sab) + 10px);display:flex;flex-direction:column;gap:6px;background:linear-gradient(180deg,rgba(28,20,40,0),rgba(28,20,40,.7) 30%)}
 .fm-bars{display:flex;gap:10px;align-items:center;font:700 11px var(--fm-sans)}
 .fm > .fm-bars{position:absolute;left:17%;right:17%;top:calc(var(--fm-sat) + 55px);gap:14px;z-index:3;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 .8 11.2 6 6 11.2.8 6z' fill='%2312151C' stroke='%23E2C78C' stroke-width='1.2'/%3E%3C/svg%3E") center/11px 11px no-repeat}.fm > .fm-bars div{height:6px;border-radius:1px;box-shadow:inset 0 0 0 1px rgba(201,168,106,.55);background:rgba(8,10,16,.72)}   /* 090 丁：總血條 y≈58，菱形兩端、中間菱形分綠紅 */
@@ -477,27 +477,41 @@ if (spots[0]) cells.push({ id, x: spots[0].x, y: spots[0].y });
 }
 const toast = (text) => { banner(text); };
 let drag = null;
+const GHOST = { lift: 1.1, alpha: 0.25, pad: 10 };
+const ghostUnit = (id, fromBoard) => (fromBoard && s?.units.find((u) => u.side === 'hero' && u.id === id)) || { uid: `ghost:${id}`, id, side: 'hero', facing: 1, x: 0, y: 0, alive: true, mv: null, cfg: FORM_HEROES[id] ?? {} };
+function ghostMake(d) {
+const u = d.unit, h = heightOf(u, proj(1, Math.floor(BOARD.rows / 2)).k) * GHOST.lift, gw = Math.ceil(h * 0.95), gh = Math.ceil(h * 1.12 + GHOST.pad);
+const el = document.createElement('div'); el.className = 'fm-ghost'; el.style.width = `${gw}px`; el.style.height = `${gh}px`;
+const c = document.createElement('canvas'); c.width = Math.round(gw * dpr); c.height = Math.round(gh * dpr); el.appendChild(c); root.appendChild(el);
+Object.assign(d, { ghost: el, gw, gh, gH: h }); ghostPaint();
+}
+function ghostPaint() {
+const d = drag; if (!d?.ghost) return; const c = d.ghost.firstChild, G2 = c.getContext('2d'), fx = d.gw / 2, fy = d.gh - GHOST.pad;
+G2.setTransform(dpr, 0, 0, dpr, 0, 0); G2.clearRect(0, 0, d.gw, d.gh);
+G2.save(); G2.translate(fx, fy); G2.scale(1, 0.34); const r = d.gH * 0.3, gr = G2.createRadialGradient(0, 0, r * 0.15, 0, 0, r); gr.addColorStop(0, 'rgba(255,214,120,.75)'); gr.addColorStop(0.6, 'rgba(229,190,110,.35)'); gr.addColorStop(1, 'rgba(229,190,110,0)'); G2.fillStyle = gr; G2.beginPath(); G2.arc(0, 0, r, 0, TAU); G2.fill(); G2.strokeStyle = 'rgba(255,233,168,.9)'; G2.lineWidth = 2 / 0.34; G2.beginPath(); G2.arc(0, 0, r * 0.72, 0, TAU); G2.stroke(); G2.restore();
+paintTo(G2, d.unit, fx, fy, d.gH, { flip: d.unit.facing < 0 });
+}
+function ghostMove(x, y) { const d = drag; if (!d?.ghost) return; const fy = Math.max(y, d.gh - GHOST.pad); d.ghost.style.left = `${Math.round(x - d.gw / 2)}px`; d.ghost.style.top = `${Math.round(fy - (d.gh - GHOST.pad))}px`; }
+function dragEnd(commit) {
+const d = drag; if (!d) return; drag = null; d.off(); d.ghost?.remove();
+if (commit) { const id = d.id; if (!d.moved) { if (d.fromBoard) place(id, null); else autoPlace(id); } else if (d.over) place(id, d.over); else if (d.fromBoard) place(id, null); changed(); }
+paintDeploy();
+}
 function dragStart(ev, id, fromBoard = false) {
 if (phase !== 'deploy') return;
+dragEnd(false);
 const r = root.getBoundingClientRect();
-drag = { id, sx: ev.clientX, sy: ev.clientY, moved: false, ghost: null, over: null, fromBoard, r };
+drag = { id, sx: ev.clientX, sy: ev.clientY, moved: false, ghost: null, over: null, fromBoard, r, unit: ghostUnit(id, fromBoard) };
 const move = (e) => {
 if (!drag) return;
 if (!drag.ghost && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
-if (!drag.ghost) { drag.moved = true; drag.ghost = document.createElement('div'); drag.ghost.className = 'fm-ghost'; drag.ghost.innerHTML = `<img alt="" src="${o.avatarOf?.(id) ?? ''}">`; root.appendChild(drag.ghost); }
-const x = e.clientX - r.left, y = e.clientY - r.top; drag.ghost.style.left = `${x}px`; drag.ghost.style.top = `${y}px`;
+if (!drag.ghost) { drag.moved = true; ghostMake(drag); }
+const x = e.clientX - r.left, y = e.clientY - r.top; ghostMove(x, y);
 const c = cellAt(x, y); drag.over = c && c.x < BOARD.mine ? c : null;
 };
-const up = () => {
-removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-const d = drag; drag = null; if (!d) return;
-d.ghost?.remove();
-if (!d.moved) { if (fromBoard) place(id, null); else autoPlace(id); }
-else if (d.over) place(id, d.over);
-else if (fromBoard) place(id, null);
-changed(); paintDeploy();
-};
-addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+const up = () => dragEnd(true), cancel = () => dragEnd(false), vis = () => { if (document.hidden) dragEnd(false); };
+drag.off = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', vis); };
+addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel); addEventListener('blur', cancel); document.addEventListener('visibilitychange', vis);
 }
 let lpT = 0, tipT = 0;
 const tipOf = (x, y) => { const hit = s?.units.filter((u) => u.alive).map((u) => ({ u, b: body(u) })).sort((a, b) => b.b.y - a.b.y).find(({ b }) => Math.abs(x - b.x) < Math.max(28, b.h * 0.3) && Math.abs(y - b.y) < b.h * 0.55); return hit ? { u: hit.u, b: hit.b, tags: statusOf(hit.u, s.t, SH.on) } : null; };
@@ -984,6 +998,7 @@ if (!u.alive && (ua.done() || (anim.get(u.uid)?.type === 'fly' && time - anim.ge
 }
 const a = anim.get(u.uid); if (!ua && !u.alive && !(a && (a.type === 'die' || a.type === 'fly' || a.type === 'down') && time - a.t0 < a.len)) return;
 const pp = posOf(u, phase === 'fight' && freeze <= 0 ? acc : 0), p = proj(pp.x, pp.y), off = offsetOf(u), h = heightOf(u, p.k);
+if (drag?.ghost && drag.fromBoard && u === drag.unit) off.alpha *= GHOST.alpha;
 if (SH.on && u.side === 'enemy' && u.alive && phase === 'fight' && !s.fixed) { const so = spreadOf(u, dt); p.x += so.x; p.y += so.y; }
 else if (fixedView()) { const so = layOf(u, dt); p.x += so.x; p.y += so.y; }
 const mv = u.alive && phase === 'fight' ? SH.offset(u) : null;
@@ -1086,6 +1101,7 @@ if (pzHold) { if (pzHold > 1) return; pzHold = 2; }
 try { drawFrame(now); } catch (err) { if (frameErr++ < 3) console.error('formation frame error', err); }
 }
 function drawFrame(now) {
+if (drag) { if (phase !== 'deploy' || !root.isConnected || !root.getClientRects().length || root.querySelector('.ec97') || document.querySelector('#meta .mask:not([hidden])')) dragEnd(false); else ghostPaint(); }
 const dt = paused || coachHeld ? 0 : Math.min(0.05, (now - last) / 1000 || 0); last = now; time += dt;
 if (phase === 'fight' && !ended) {
 if (SH.busy()) {  }
@@ -1185,7 +1201,7 @@ tut = op.tutorial ? 'drag' : null;
 if (tut) { cells = []; paintDeploy(); coach(T.coachDrag); } else if (op.coachDeploy) coach(T.coachFormation);
 return s;
 }
-function stop() { SH.begin(false); ended = true; phase = 'idle'; cancelAnimationFrame(raf); raf = 0; delayed.length = 0; Q('.fm-ci').classList.remove('on', 'lite'); Q('.fm-lite').classList.remove('on'); Q('.fm-word').classList.remove('on'); root.hidden = true; drag?.ghost?.remove(); drag = null; }
+function stop() { dragEnd(false); SH.begin(false); ended = true; phase = 'idle'; cancelAnimationFrame(raf); raf = 0; delayed.length = 0; Q('.fm-ci').classList.remove('on', 'lite'); Q('.fm-lite').classList.remove('on'); Q('.fm-word').classList.remove('on'); root.hidden = true; drag?.ghost?.remove(); drag = null; }
 return { body: (u) => body(u), fx: FX, vfx: vfxUrl, show: SH, spread, ready, open, stop, state: () => s, phase: () => phase, cells: () => cells, cast: (uid) => tryCast(uid), freeze: () => { if (phase === 'fight' && !ended) { paused = true; pzHold = pzHold || 1; } }, unpause: () => { paused = false; pzHold = 0; last = performance.now(); },
 restart: () => { if (phase !== 'fight') return false; paused = false; pzHold = 0; Q('.fm-pz').hidden = true; fight(); return true; }, retreat: () => { paused = false; pzHold = 0; ended = true; opts.onRetreat?.(); },
 pauseStats: () => { if (!s || phase !== 'fight') return null; const foes = s.units.filter((u) => u.side === 'enemy'), heroes = s.units.filter((u) => u.side === 'hero'), later = (s.waves ?? []).reduce((a, w) => a + (w?.length ?? 0), 0);
