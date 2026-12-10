@@ -450,7 +450,7 @@ function frame(rdt, dt) {
 clock += dt; warm();
 sweep(1);
 if (tot) {
-if (tot.pop) { tot.pop = false; elNum.animate?.([{ transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 90 / V.speed(), easing: 'ease-out' }); }
+if (tot.pop) { tot.pop = false; elNum.animate?.([{ transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 90 / V.fxSpeed(), easing: 'ease-out' }); }
 if (tot.shown < tot.v) { tot.shown = Math.min(tot.v, tot.shown + Math.max(1, (tot.v - tot.shown) * Math.min(1, dt * 16))); elNum.textContent = String(Math.round(tot.shown)); }
 if (tot.hideAt !== null && clock >= tot.hideAt && tot.shown >= tot.v) { elTot.classList.remove('on'); tot = null; }
 }
@@ -502,7 +502,7 @@ else { const gr = G.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0B103
 { const gr = G.createLinearGradient(0, H * 0.45, 0, H); gr.addColorStop(0, 'rgba(8,10,26,0)'); gr.addColorStop(1, 'rgba(8,10,26,.6)'); G.fillStyle = gr; G.fillRect(0, 0, W, H); }
 G.save(); G.globalCompositeOperation = 'lighter';
 for (const f of feathers) {
-f.y -= f.v * dt * V.speed(); f.r += dt * f.w; if (f.y < -0.05) { f.y = 1.05; f.x = Math.random(); }
+f.y -= f.v * dt * V.fxSpeed(); f.r += dt * f.w; if (f.y < -0.05) { f.y = 1.05; f.x = Math.random(); }
 const x = (f.x + Math.sin(f.r) * 0.03) * W, y = f.y * H;
 G.save(); G.translate(x, y); G.rotate(f.r * 0.6); G.fillStyle = f.gold ? 'rgba(255,226,160,.75)' : 'rgba(255,255,255,.8)'; G.beginPath(); G.ellipse(0, 0, f.s * 0.32, f.s, 0, 0, TAU); G.fill(); G.restore();
 }

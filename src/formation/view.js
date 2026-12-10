@@ -293,9 +293,9 @@ root.innerHTML = `<canvas></canvas>
 const Q = (sel) => root.querySelector(sel), cv = Q('canvas'), g = cv.getContext('2d');
 root.appendChild(Q('.fm-bars')); Q('.fm-bars').hidden = true;
 const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-let actTarget = null, assets = null, s = null, opts = {}, speed = 1, raf = 0, last = 0, W = 0, H = 0, dpr = 1, ended = false, skipping = false, time = 0, acc = 0, freeze = 0, phase = 'idle', cells = [], endAt = 0, endInfo = null, logOn = false;
+let actTarget = null, assets = null, s = null, opts = {}, speed = 0.5, tier = 1, raf = 0, last = 0, W = 0, H = 0, dpr = 1, ended = false, skipping = false, time = 0, acc = 0, freeze = 0, phase = 'idle', cells = [], endAt = 0, endInfo = null, logOn = false;
 const cutSeen = new Set(), fx = { nums: [], pulses: [], shots: [], slashes: [], beams: [] }, anim = new Map(), side = {}, rigs = {}, uas = new Map(), flashAt = new Map(), critAt = new Map(), logLines = [];
-const FX = createFx({ low: () => o.quality?.() === 'low' || o.saver?.() === true,  shake: () => o.shake?.() ?? !reduced, speed: () => speed });
+const FX = createFx({ low: () => o.quality?.() === 'low' || o.saver?.() === true,  shake: () => o.shake?.() ?? !reduced, speed: () => Math.max(1, speed) });
 const vfxUrl = {}, delayed = [];
 let cxHold = -1, cxN = 0, cxSum = 0, cxWho = [], sealKey = '';
 const frozen = new Map(), stats = new Map(), chainCrit = new Set();
@@ -312,7 +312,7 @@ snap: (cv2, u, h, color) => snap(cv2, u, h, color),
 units: () => s?.units ?? [],
 ultMode: () => o.ultMode?.() ?? (o.cutin?.() === false ? 'lite' : 'first'), freeze: (ids, sec) => { for (const id of ids) frozen.set(id, Math.max(frozen.get(id) ?? 0, time + sec / speed)); }, liteCut: (u, d) => cutinLite(u, d),
 fixed: () => fixedView(),
-portraitOf: (id) => o.portraitOf?.(id) ?? '', nameOf: (u) => nameOf(u), speed: () => speed, sfx: (n) => opts.sfx?.(n, { tempo: speed }), duck: (on) => opts.duck?.(on) });
+portraitOf: (id) => o.portraitOf?.(id) ?? '', nameOf: (u) => nameOf(u), speed: () => speed, fxSpeed: () => Math.max(1, speed), sfx: (n) => opts.sfx?.(n, { tempo: Math.max(1, speed) }), duck: (on) => opts.duck?.(on) });
 root.addEventListener('pointerdown', (ev) => { if (SH.busy() && !ev.target.closest?.('.fm-top,.fm-pz')) SH.tap(); });
 const uaOf = (u) => { if (SHEET(u) || CB.has(u)) return null; const R = rigOf(u.id); if (!R) return null; let a = uas.get(u.uid); if (!a) { a = createUnitAnim(R); uas.set(u.uid, a); } return a; };
 const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
@@ -404,8 +404,8 @@ const paintLog = () => { Q('.fm-log').classList.toggle('hide', !logOn); Q('[data
 try { logOn = globalThis.localStorage?.getItem(LOG_KEY) === '1'; } catch {  } paintLog();
 Q('[data-log]').addEventListener('click', () => { logOn = !logOn; paintLog(); try { globalThis.localStorage?.setItem(LOG_KEY, logOn ? '1' : '0'); } catch {  } });
 Q('[data-auto]').addEventListener('click', () => { if (!s) return; s.autoUlt = !s.autoUlt; opts.onAuto?.(s.autoUlt); paintHud(); });
-const nextSpeed = () => (speed === 1 ? 2 : speed === 2 && opts.speed3 ? 3 : 1);
-Q('[data-speed]').addEventListener('click', () => { speed = nextSpeed(); opts.onSpeed?.(speed); paintHud(); });
+const nextSpeed = () => { tier = tier === 1 ? 2 : tier === 2 ? 4 : tier === 4 && opts.speed3 ? 6 : 1; return tier / 2; };
+Q('[data-speed]').addEventListener('click', () => { speed = nextSpeed(); opts.onSpeed?.(tier); paintHud(); });
 let paused = false, pzHold = 0, coachHeld = false;
 const pz = (title, text, buttons, row = false) => {
 Q('.fm-pz h3').textContent = title; Q('.fm-pz p').textContent = text ?? '';
@@ -416,7 +416,7 @@ Q('.fm-pz').hidden = false;
 const resume = () => { paused = false; Q('.fm-pz').hidden = true; };
 const pauseMenu = () => pz(T.pause, '', [
 [T.resume, 'pri', 'go', resume],
-[T.speedLabel(speed), '', 'speed', () => { speed = nextSpeed(); opts.onSpeed?.(speed); paintHud(); pauseMenu(); }],
+[T.speedLabel(tier), '', 'speed', () => { speed = nextSpeed(); opts.onSpeed?.(tier); paintHud(); pauseMenu(); }],
 [opts.soundOn?.() === false ? T.soundOff : T.soundOn, '', 'sound', () => { opts.onSound?.(opts.soundOn?.() === false); pauseMenu(); }],
 [T.retreat, '', 'quit', () => pz(T.retreatTitle, T.retreatAsk, [[T.cancel, '', 'no', pauseMenu], [T.retreat, 'pri', 'yes', () => { resume(); ended = true; opts.onRetreat?.(); }]], true)],
 ]);
@@ -638,7 +638,7 @@ b.style.setProperty('--e', `${Math.round((u.energy / ENERGY.max) * 100)}%`); b.s
 b.classList.toggle('full', full && !s.autoUlt); b.classList.toggle('dead', !u.alive);
 if (full && !s.autoUlt && opts.coachUlt && !coached && !banUp()) { coached = true; coach(T.coachUlt, 'ult'); point(b); }
 }
-Q('[data-auto]').classList.toggle('on', !!s.autoUlt); Q('[data-speed]').textContent = T.speed(speed);
+Q('[data-auto]').classList.toggle('on', !!s.autoUlt); Q('[data-speed]').textContent = T.speed(tier);
 }
 const tip = (u) => {
 const pp = posOf(u, acc), p = proj(pp.x, pp.y), h = heightOf(u, p.k), ua = uaOf(u), R = ua && rigOf(u.id), m = ua?.tip?.();
@@ -665,10 +665,10 @@ FX.raw({ kind: 'draw', max: dur + 0.08, fn: (g2, k) => { const p = Math.min(1, k
 const ultSnd = new Set(), HIT_RANK = { foe_down: 3, hit_crit: 2, hit: 1, hit_ally: 0 };
 function hitSfx(e) {
 const u = unitOf(s, e.id); if (!u) return;
-if (e.ult && u.side === 'hero' && ultSnd.delete(e.id)) { opts.sfx?.(`ult_${u.id}`, { tempo: speed }); return; }
+if (e.ult && u.side === 'hero' && ultSnd.delete(e.id)) { opts.sfx?.(`ult_${u.id}`, { tempo: Math.max(1, speed) }); return; }
 let name = null;
 for (const h of e.hits ?? []) { const t = unitOf(s, h.id); if (!t || !(h.dmg > 0)) continue; const n = h.killed && t.side === 'enemy' ? 'foe_down' : h.crit ? 'hit_crit' : t.side === 'hero' ? 'hit_ally' : 'hit'; if (!name || HIT_RANK[n] > HIT_RANK[name]) name = n; }
-if (name) opts.sfx?.(name, { tempo: speed });
+if (name) opts.sfx?.(name, { tempo: Math.max(1, speed) });
 }
 function onEvent(e) {
 if ((e.type === 'attack' || e.type === 'skill' || e.type === 'ult') && s.turn) actTarget = e.target ?? null;
@@ -682,14 +682,14 @@ if (fixedView() && !lunged && t && u.side === 'hero' && e.shot === 'slash' && !S
 if (e.charge) ENEMY_FX.charge(C, u);
 if (SHEET(u) && SH.attack(u, e)) {  } else if (CB.play(u, 'attack')) {  } else if (ua) ua.play('attack'); else anim.set(u.uid, { type: 'attack', t0: time, len: 0.26, melee: e.shot === 'slash' && !lunged, dir: u.facing });
 const LK = lookOf(u.id);
-if (u.side === 'hero') opts.sfx?.(e.shot === 'slash' ? 'atk_slash' : 'atk_cast', { tempo: speed });
+if (u.side === 'hero') opts.sfx?.(e.shot === 'slash' ? 'atk_slash' : 'atk_cast', { tempo: Math.max(1, speed) });
 if (LK && e.shot !== 'slash') { const m0 = tip(u), d0 = u.facing, s0 = geo().colW * 0.3; FX.raw({ kind: 'draw', max: 0.16, fn: (g2, k) => drawCast(g2, LK, m0.x, m0.y, d0 > 0 ? 0 : Math.PI, s0, k) }); }
 if (e.shot !== 'slash' && t && !lunged && !orb) for (let i = 0; i < (e.chainN ?? 1); i++) fx.shots.push({ shot: e.shot, id: u.id, from: tip(u), to: t.uid, life: -(e.windup ?? 0) - (e.after ?? 0) - i * (e.gap ?? 0), max: Math.max(0.06, e.impact - (e.after ?? 0) - (e.windup ?? 0)), seed: Math.random() });
 } else if (e.type === 'skill') { const u = unitOf(s, e.id), t = unitOf(s, e.target); SH.skill(u, t, e); if (!SHEET(u) && !CB.play(u, 'skill')) uaOf(u)?.play('skill'); log(T.logSkill(nameOf(u), T.skillName[u.id] ?? '')); }
 else if (e.type === 'ult') {
 const u = unitOf(s, e.id), ua = uaOf(u);
 if (u?.side === 'hero' && !chainHud(s, cxHold).on) { cxSum = 0; cxWho = [u]; }
-if (u?.side === 'hero') { opts.sfx?.('ult_charge', { tempo: speed }); ultSnd.add(e.id); const L = opts.ultLine?.(u.id); if (L) later(1.1 / speed, () => { if (!u.alive) return; const b = body(u); FX.number(b.x, b.y - b.h * 1.08, L, { kind: 'ult' }); }); }
+if (u?.side === 'hero') { opts.sfx?.('ult_charge', { tempo: Math.max(1, speed) }); ultSnd.add(e.id); const L = opts.ultLine?.(u.id); if (L) later(1.1 / speed, () => { if (!u.alive) return; const b = body(u); FX.number(b.x, b.y - b.h * 1.08, L, { kind: 'ult' }); }); }
 if (u.side === 'hero') { const has = SH.has(u), path = ultPath(has, has && SH.ult(u, e)); if (path !== 'cutin') { log(T.logUlt(nameOf(u))); return; } }
 if (u.side === 'hero') { const d = cutin(u); freeze = Math.max(freeze, d); log(T.logUlt(nameOf(u))); later(d, () => ULT_FX[e.kind]?.cast(C, u, e)); }
 if (CB.play(u, u.side === 'enemy' ? 'attack' : 'ult')) {  } else if (ua) ua.play(u.side === 'enemy' ? 'attack' : 'skill'); else anim.set(u.uid, { type: u.side === 'hero' ? 'skill' : 'attack', t0: time + freeze, len: 0.45, melee: true, dir: u.facing });
@@ -706,7 +706,7 @@ for (const id of e.ids) anim.set(id, { type: 'enter', t0: time, len: s.fixed ? 0
 relayout(); for (const id of e.ids) spread.set(id, { ...(lay.get(id) ?? { x: 0, y: 0 }) });
 for (const u of s.units) if (u.side === 'hero' && u.alive) { const b = body(u); FX.rise(b.x, b.y + b.h * 0.4, b.h * 0.25, { n: 5, color: '150,255,180', h: 50 }); }
 } else if (e.type === 'focusKill') { const t = unitOf(s, e.id); if (t) { const b = body(t); FX.number(b.x, b.y - b.h * 0.9, T.focusKill, { kind: 'ult' }); } opts.sfx?.('burst_ready'); }
-else if (e.type === 'chain') { cxN = e.n; cxHold = s.t + CHAIN_HOLD; { const cu = unitOf(s, e.id); if (cu) cxWho[e.n - 1] = cu; } const cb = Q('.fm-chainbar'); cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump'); paintChain(); opts.sfx?.('chain', { tempo: speed }); }
+else if (e.type === 'chain') { cxN = e.n; cxHold = s.t + CHAIN_HOLD; { const cu = unitOf(s, e.id); if (cu) cxWho[e.n - 1] = cu; } const cb = Q('.fm-chainbar'); cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump'); paintChain(); opts.sfx?.('chain', { tempo: Math.max(1, speed) }); }
 else if (e.type === 'kill') { const by = unitOf(s, e.by), t = unitOf(s, e.id); if (by && t) log(T.logKill(nameOf(by), nameOf(t))); }
 else if (e.type === 'end') {
 endInfo = e; endAt = time + (skipping ? 0 : opts.show && e.won ? 2.6 : e.won ? 1.6 : 1.4);
@@ -971,14 +971,15 @@ const r = 12 * sc * (1 + 0.15 * Math.sin(time * 18)); g.save(); g.globalAlpha = 
 }
 function drawUnit(u, dt) {
 if ((frozen.get(u.uid) ?? 0) > time) dt = 0;
-SH.update(u, dt * (phase === 'fight' && freeze <= 0 ? speed : 1) * SH.timeK(), dt * speed); CB.update(u, dt * (phase === 'fight' && freeze <= 0 ? speed : 1) * SH.timeK());
+const sk = phase === 'fight' && freeze <= 0 ? speed : 1;
+SH.update(u, dt * sk * SH.timeK(), dt * speed); CB.update(u, dt * (CB.current(u) === 'idle' ? Math.max(1, sk) : sk) * SH.timeK());
 const ua = uaOf(u), moving = u.mv !== null && phase === 'fight' && anim.get(u.uid)?.type !== 'dash';
 if (ua) {
 if (u.alive && ua.base() !== 'win') ua.setBase(moving ? 'walk' : 'idle');
 const cur = ua.current();
 let rate = 1; const R = rigOf(u.id);
 if (moving && cur === 'walk' && R.combat.stride) { const pp = proj(u.x, u.y), screen = u.mvRate * geo().colW * pp.k, sc = heightOf(u, pp.k) / R.height; rate = (screen / (R.combat.stride * sc)) * R.anims.walk.duration; }
-ua.update(dt * (phase === 'fight' && freeze <= 0 ? speed : 1) * rate * SH.timeK());
+ua.update(dt * (cur === 'idle' ? Math.max(1, sk) : sk) * rate * SH.timeK());
 if (!u.alive && (ua.done() || (anim.get(u.uid)?.type === 'fly' && time - anim.get(u.uid).t0 > 0.6))) return;
 }
 const a = anim.get(u.uid); if (!ua && !u.alive && !(a && (a.type === 'die' || a.type === 'fly' || a.type === 'down') && time - a.t0 < a.len)) return;
@@ -1171,7 +1172,7 @@ await ready;
 if (BATTLE_BODY.chibi) await CB.load([...(op.roster ?? []), ...(op.cells ?? []).map((c) => c.id), 'walker', 'runner', 'armor', 'bomber', 'boss']);
 if (op.bgSrc && !side[op.bg]) { root.hidden = false; resize(); Q('.fm-load b').textContent = T.loading; Q('.fm-load').hidden = false; side[op.bg] = await loadImg(op.bgSrc); }
 if (op.show) SH.loadStills([...(op.roster ?? []), 'walker', 'runner', 'armor', 'bomber', 'boss']);
-Q('.fm-load').hidden = true; Q('.fm-boss').hidden = true; Q('.fm-wdmg').hidden = true; opts = op; speed = Math.min(op.speed ?? 1, op.speed3 ? 3 : 2); reset(); cells = (op.cells ?? []).map((c) => ({ ...c })); preK = op.presets?.k ?? 0;
+Q('.fm-load').hidden = true; Q('.fm-boss').hidden = true; Q('.fm-wdmg').hidden = true; opts = op; tier = [1, 2, 4, 6].includes(op.speed) ? Math.min(op.speed, op.speed3 ? 6 : 4) : 1; speed = tier / 2; reset(); cells = (op.cells ?? []).map((c) => ({ ...c })); preK = op.presets?.k ?? 0;
 root.hidden = false; resize();
 Q('.fm-title b').textContent = op.deployTitle ?? op.title ?? ''; Q('.fm-title small').textContent = op.sub ?? T.mineHalf;  { const mo = Q('.fm-mo'); mo.textContent = op.morale ?? ''; mo.hidden = !op.morale; }
 last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -1189,7 +1190,7 @@ return { body: (u) => body(u), fx: FX, vfx: vfxUrl, show: SH, spread, ready, ope
 restart: () => { if (phase !== 'fight') return false; paused = false; pzHold = 0; Q('.fm-pz').hidden = true; fight(); return true; }, retreat: () => { paused = false; pzHold = 0; ended = true; opts.onRetreat?.(); },
 pauseStats: () => { if (!s || phase !== 'fight') return null; const foes = s.units.filter((u) => u.side === 'enemy'), heroes = s.units.filter((u) => u.side === 'hero'), later = (s.waves ?? []).reduce((a, w) => a + (w?.length ?? 0), 0);
 return { kills: foes.filter((u) => !u.alive).length, foes: foes.length + later, alive: heroes.filter((u) => u.alive).length, total: heroes.length, left: timeLeft(s), wave: s.wave, waves: s.waveOf, ...(s.weekly ? { dmg: s.bossDmg ?? 0 } : {}) }; },
-hold: (on) => { coachHeld = !!on && phase === 'fight' && !ended; }, speed: () => speed, cellAt, proj };
+hold: (on) => { coachHeld = !!on && phase === 'fight' && !ended; }, speed: () => tier, cellAt, proj };
 }
 
 //# sourceURL=src/formation/view.js
