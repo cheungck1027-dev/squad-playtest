@@ -41,13 +41,18 @@ export const FM128_CSS = `
 .fm-clock.turn.low b{color:#FF9C8A}
 .fm-order{position:absolute;left:10px;top:calc(var(--fmsat) + 106px);z-index:3;display:flex;align-items:center;gap:5px;pointer-events:none}
 .fm:has(.fm-wdmg:not([hidden]))>.fm-order{top:calc(var(--fmsat) + 136px)}
-.fm-order i{--rc:229,200,139;position:relative;display:block;width:30px;height:30px;border-radius:8px;overflow:hidden;background:#1C1824;box-shadow:inset 0 0 0 2px rgb(var(--rc)),0 0 0 1px rgba(14,10,8,.9),0 2px 6px rgba(8,4,16,.6)}
+.fm-order i{--rc:229,200,139;position:relative;display:block;width:30px;height:30px;border-radius:8px;background:#1C1824;box-shadow:inset 0 0 0 2px rgb(var(--rc)),0 0 0 1px rgba(14,10,8,.9),0 2px 6px rgba(8,4,16,.6)}
 .fm-order i.foe{--rc:224,96,90}
 .fm-order i img{position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:6px;object-fit:cover;object-position:50% 18%}
 .fm-order i.fig img{object-position:50% 22%;transform:scale(1.35);transform-origin:50% 20%}
 .fm-order i.now{width:36px;height:36px;border-radius:10px;box-shadow:inset 0 0 0 2.5px rgb(var(--rc)),0 0 0 1px rgba(14,10,8,.9),0 0 10px rgba(var(--rc),.75)}
 .fm-order i.now img{width:31px;height:31px;left:2.5px;top:2.5px;border-radius:8px}
 .fm-order i:not(:first-child){opacity:.92}
+.fm-order i>span{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.fm-order i.boss{--rc:255,72,60;box-shadow:inset 0 0 0 2.5px rgb(var(--rc)),0 0 0 1px rgba(14,10,8,.9),0 0 8px rgba(255,72,60,.8)}
+.fm-order i>b{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);z-index:1;padding:0 3px;border-radius:4px;font:800 12px/14px var(--fm-sans);letter-spacing:.02em;white-space:nowrap;color:#2A1A06;background:linear-gradient(#FFEBA8,#E0AC44);box-shadow:0 0 0 1px rgba(14,10,8,.9),0 1px 3px rgba(8,4,16,.6)}
+.fm-order i.boss>b{color:#FFF4EE;background:linear-gradient(#F0645A,#B8261E)}
+.fm-order i.ult,.fm-order i.boss{opacity:1}
 .fm:has(.fm-sb.live) .fm-coach.on,.fm:has(.fm-sb.live) .fm-finger.on{opacity:0;transition-duration:0s}
 .fm .fm-coach.on.wait,.fm .fm-finger.on.wait{opacity:0;transition-duration:0s}
 .fm-seals .sl{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:64px}

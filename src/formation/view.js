@@ -9,7 +9,7 @@ import { stageN } from '@ns/src/ui/stage119.js';
 import { FORM97 } from '@ns/src/data/form97.js';
 import { enemyCard, enemyInfo } from '@ns/src/meta/enemy97.js';
 import { STATUS_MAX, STATUS_SIZE, statusIcon, statusOf } from '@ns/src/formation/status-icons.js';
-import { bonuses, castUlt, createBattle, isRanged, posOf, recommend, runToEnd, setFocus, step, timeLeft, turnLimit, turnOf, unitOf, upcoming } from '@ns/src/formation/rules.js';
+import { bonuses, castUlt, createBattle, isRanged, posOf, recommend, runToEnd, setFocus, step, timeLeft, turnLimit, turnOf, unitOf, forecast } from '@ns/src/formation/rules.js';
 import { loadAssets } from '@ns/src/defense/assets.js';
 import { drawPose, loadRig } from '@ns/src/defense/rig.js';
 import { createUnitAnim } from '@ns/src/formation/anim.js';
@@ -718,8 +718,8 @@ let orderKey = '';
 function paintOrder() {
 const el = Q('.fm-order'), on = !!s?.turn && phase === 'fight' && s.phase === 'fight' && !SH.domain();
 el.hidden = !on; if (!on) { orderKey = ''; return; }
-const ids = upcoming(s, 6), key = `${ids.join(',')}|${s.act?.uid ?? ''}`; if (key === orderKey) return; orderKey = key;
-el.innerHTML = ids.map((uid, i) => { const u = unitOf(s, uid), src = u.side === 'hero' ? o.avatarOf?.(u.id) ?? '' : `assets/formation/enemy-${u.id}.webp`; return `<i class="${u.side === 'hero' ? 'me' : 'foe'}${i === 0 && s.act?.uid === uid ? ' now' : ''}${u.side === 'enemy' ? ' fig' : ''}"><img alt="" src="${src}"></i>`; }).join('');
+const L = forecast(s, 6), key = L.map((x) => `${x.uid}:${x.kind}${x.now ? '*' : ''}`).join(','); if (key === orderKey) return; orderKey = key;
+el.innerHTML = L.map((x, i) => { const u = unitOf(s, x.uid), src = u.side === 'hero' ? o.avatarOf?.(u.id) ?? '' : `assets/formation/enemy-${u.id}.webp`, tag = T.orderTag[x.kind]; return `<i data-u="${x.uid}" data-k="${x.kind}" class="${u.side === 'hero' ? 'me' : 'foe'}${x.now ? ' now' : ''}${u.side === 'enemy' ? ' fig' : ''}${tag ? (x.kind === 'ult' ? ' ult' : ' boss') : ''}"><span><img alt="" src="${src}"></span>${tag ? `<b>${tag}</b>` : ''}</i>`; }).join('');
 }
 const stat = (uid) => { let o2 = stats.get(uid); if (!o2) stats.set(uid, o2 = { dmg: 0, heal: 0, taken: 0 }); return o2; };
 function applyHits(e, quiet = false) {
