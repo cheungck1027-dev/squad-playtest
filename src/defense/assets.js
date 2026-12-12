@@ -81,7 +81,7 @@ jobs.push((async () => { out.map = await load(`${base}map.webp`); if (!out.map) 
 jobs.push((async () => { out.cutin = await load(`${base}cutin-leader.webp`); })());
 out.heroRigs = {}; out.enemyRigs = {}; out.enemyLive = {};
 for (const [id, name] of Object.entries(RIGS.hero)) if (have.includes(`rig-${name}.webp`)) jobs.push(loadRig(base, name).then((r) => { if (r) out.heroRigs[id] = r; }));
-for (const [id, name] of Object.entries(RIGS.enemy)) if (have.includes(`rig-${name}.webp`)) jobs.push(loadRig(base, name).then((r) => { if (r) { out.enemyLive[id] = r; if (!RIGS.live?.includes(id)) out.enemyRigs[id] = bakeRig(r, RIGS.bake, RIGS.px); } }));
+for (const [id, name] of Object.entries(RIGS.enemyOn === false ? {} : RIGS.enemy)) if (have.includes(`rig-${name}.webp`)) jobs.push(loadRig(base, name).then((r) => { if (r) { out.enemyLive[id] = r; if (!RIGS.live?.includes(id)) out.enemyRigs[id] = bakeRig(r, RIGS.bake, RIGS.px); } }));
 await Promise.all(jobs);
 out.sprite = (key) => out.sprites[key];
 return out;

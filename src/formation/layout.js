@@ -3,7 +3,7 @@ export const LAYOUT = {
 ref: [390, 844], xs: [36, 100, 164, 226, 290, 354], mid: 195, y0: 322, row: 66, stagger: 33, staggerE: 45, scale: [0.86, 1.12],
 band: { hero: [6, 193], enemy: [197, 384], y: [290, 640] }, box: { w: 0.5, top: 0.85, foot: 0.1, art: 0.66 },
 };
-export const FIELD = { unit: 0.19, head: 0.9, gap: 18, span: 4.68, scale: [0.9, 1.08], tol: 0.08, edge: 8, edgeY: 3, boxW: 0.42, boxTop: 0.93, boxFoot: 0.03, art: 0.5, band: { hero: [2, 200], enemy: [190, 388] } };
+export const FIELD = { unit: 0.19, head: 0.9, gap: 18, span: 4.68, scale: [0.9, 1.08], tol: 0.08, edge: 8, edgeY: 3, orderMax: 45, boxW: 0.42, boxTop: 0.93, boxFoot: 0.03, art: 0.5, band: { hero: [2, 200], enemy: [190, 388] } };
 const L = LAYOUT, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function refX(gx) {
 const xs = L.xs, i = clamp(Math.floor(gx), 0, xs.length - 2), f = gx - i;

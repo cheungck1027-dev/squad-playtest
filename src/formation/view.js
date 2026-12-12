@@ -266,7 +266,7 @@ const FORM97_CSS = `
 const TAU = Math.PI * 2;
 const rgbOf = (hex) => { const n = parseInt(hex.slice(1), 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; };
 const ENEMY_H = { walker: 0.62, runner: 0.42, armor: 0.78, bomber: 0.62, boss: 1.15 };
-const ENEMY_H_SHOW = { walker: 0.73, runner: 0.89, armor: 0.88, bomber: 0.7, boss: 1.35 };
+const ENEMY_H_SHOW = { walker: 0.82, runner: 0.88, armor: 0.92, bomber: 0.8, boss: 1.35 };
 const FLOAT = { lift: 26, amp: 3, period: 1.6 };
 const LITE_BAND = 0.42;
 const FIG_BODY = 360;
@@ -337,6 +337,7 @@ if (bandC && bandPh === phase) return bandC;
 if (!W || !H) return null;
 const rr = root.getBoundingClientRect(), vis = (q) => { const e = Q(q); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return b.height ? b : null; };
 let top = 0; for (const q of ['.fm-top', '.fm-bars', '.fm-order', '.fm-pre']) { const b = vis(q); if (b) top = Math.max(top, b.bottom - rr.top); }
+{ const o = Q('.fm-order'), b = o && !o.hidden ? o.getBoundingClientRect() : null; if (b?.height) top = Math.max(top, b.top - rr.top + FIELD.orderMax * (parseFloat(getComputedStyle(o).zoom) || 1)); }
 const lo = vis(phase === 'deploy' ? '.fm-deploy' : '.fm-hud'), hr = phase === 'deploy' ? null : vis('.fm-hrow'), bot = Math.min(lo ? lo.top - rr.top : H * 0.8, hr ? hr.top - rr.top : Infinity) - 6,  u = H * FIELD.unit, m = FIELD.edge * W / 390;
 const edge = { l: m, r: W - m, t: Math.max(top, H * 0.04) + FIELD.edgeY, b: bot + 6 - FIELD.edgeY };
 top = Math.max(top, H * 0.08) + u * FIELD.scale[0] * FIELD.head + FIELD.gap;
@@ -441,7 +442,7 @@ Q('[data-back]').addEventListener('click', () => { if (phase === 'deploy') { sto
 function preview() { s = createBattle({ ...opts.setupOf(cells), seed: 1 }); uas.clear(); relayout(); }
 let tut = null;
 function paintDeploy() {
-if (BATTLE_BODY.chibi && phase === 'deploy') CB.load(cells.map((c) => c.id), ['idle']);
+if (BATTLE_BODY.chibi && phase === 'deploy') CB.load([...cells.map((c) => c.id), ...(opts.setupOf ? foesOf(cells) : [])], ['idle']);
 if (tut === 'drag' && cells.length) { tut = 'rec'; coach(T.coachFormation); }
 preview();
 Q('[data-bench]').textContent = T.bench(cells.length, BOARD.maxUnits);
@@ -705,7 +706,7 @@ if ((e.type === 'attack' || e.type === 'skill' || e.type === 'ult') && s.turn) a
 if (e.type === 'move') {  }
 else if (e.type === 'attack') {
 const u = unitOf(s, e.id), t = unitOf(s, e.target), ua = uaOf(u);
-const orb = fixedView() && u.side === 'enemy' && u.id === 'runner' && SH.has(u);
+const orb = fixedView() && u.side === 'enemy' && u.id === 'runner' && (SH.has(u) || CB.has(u));
 const lunged = !orb && fixedView() && SH.lunge(u, t, e.impact, e.chainN > 1 ? (e.chainN - 1) * e.gap : 0);
 camFocus(u, [t]);
 const sf = fixedView() && !lunged && !orb && t && e.shot !== 'slash' ? SH.stepFwd(u, t, e.impact, e.chainN > 1 ? (e.chainN - 1) * e.gap : 0) : null, tipF = () => { const q = tip(u); return sf ? { x: q.x + sf.dx, y: q.y + sf.dy } : q; };
@@ -728,12 +729,13 @@ if (u.side === 'hero') { const d = cutin(u); freeze = Math.max(freeze, d); log(T
 if (cbUlt || CB.play(u, u.side === 'enemy' ? 'attack' : 'ult', { ev: true })) {  } else if (ua) ua.play(u.side === 'enemy' ? 'attack' : 'skill'); else anim.set(u.uid, { type: u.side === 'hero' ? 'skill' : 'attack', t0: time + freeze, len: 0.45, melee: true, dir: u.facing });
 } else if (e.type === 'dash') { const u = unitOf(s, e.id); anim.set(u.uid, { type: 'dash', t0: time, len: e.dur, charge: !!e.charge, from: e.from }); if (e.charge) ENEMY_FX.charge(C, u); }
 else if (e.type === 'hit') { if (e.retarget) { const u = unitOf(s, e.id), t = unitOf(s, e.target); if (u && t && !SH.retarget?.(u, t)) anim.set(u.uid, { type: 'attack', t0: time, len: 0.12, melee: false, dir: u.facing }); }  hitSfx(e); if (e.ult) CB.hit(unitOf(s, e.id)); { const u0 = unitOf(s, e.id), fr = u0 && CB.frame(u0); if (fr && cbLog.length < 600) cbLog.push({ id: u0.id, a: fr.name, f: +fr.f.toFixed(2), kind: e.kind, n: e.n ?? 0, ult: !!e.ult, skill: !!e.skill }); }  if (e.ult && SH.ultHit(e)) return; applyHits(e); const u = unitOf(s, e.id); if (e.skill) SH.skillHit(e, u); if (e.ult && u?.side === 'hero' && !(SH.on && e.kind === 'aegis')) ULT_FX[e.kind]?.impact(C, u, e.hits.map((h) => unitOf(s, h.id)).filter((t) => t && t.side !== u.side), s.units.filter((m) => m.alive && m.side === u.side), e); }
-else if (e.type === 'boom') { const u = unitOf(s, e.id); log(T.logBoom(nameOf(u))); const go = () => { ENEMY_FX.boom(C, u); applyHits({ hits: e.hits, kind: 'boom' }); }; if (opts.show && SH.has(u)) later(0.25 / speed, go); else go(); }
+else if (e.type === 'boom') { const u = unitOf(s, e.id); log(T.logBoom(nameOf(u))); const go = () => { ENEMY_FX.boom(C, u); applyHits({ hits: e.hits, kind: 'boom' }); }; if (opts.show && (SH.has(u) || CB.has(u))) later(0.25 / speed, go); else go(); }
 else if (e.type === 'summon') {
-const b = unitOf(s, e.by), w = unitOf(s, e.id), ua = b && uaOf(b); if (ua) ua.play(rigOf(b.id)?.anims?.summon ? 'summon' : 'attack');
+const b = unitOf(s, e.by), w = unitOf(s, e.id), ua = b && uaOf(b); if (ua) ua.play(rigOf(b.id)?.anims?.summon ? 'summon' : 'attack'); else if (b) CB.play(b, 'attack');
 ENEMY_FX.summon(C, b, e.x, e.y); anim.set(w.uid, { type: 'born', t0: time, len: 0.45 }); relayout(); spread.set(w.uid, { ...(lay.get(w.uid) ?? { x: 0, y: 0 }) });
 if (!e.second) log(T.logSummon(nameOf(b), nameOf(w)));
 } else if (e.type === 'wave') {
+if (BATTLE_BODY.chibi) later(KILL133.down + 1, () => { if (!s) return; const need = new Set([...s.units.filter((u) => u.side === 'hero' || u.alive).map((u) => u.id), ...(s.waves ?? []).flat().map((c) => c[2])]); if (need.has('boss')) need.add('walker'); CB.only([...need]); });
 banner(T.waveBanner(e.n, e.of)); if (s.units.some((x) => x.alive && x.side === 'enemy' && x.cfg?.boss)) opts.onBoss?.();
 for (const id of e.ids) anim.set(id, { type: 'enter', t0: time, len: s.fixed ? 0.3 : 0.7 });
 relayout(); for (const id of e.ids) spread.set(id, { ...(lay.get(id) ?? { x: 0, y: 0 }) });
@@ -750,9 +752,10 @@ if (e.won) for (const u of s.units) if (u.side === 'hero' && u.alive) { const ua
 let orderKey = '';
 function paintOrder() {
 const el = Q('.fm-order'), on = !!s?.turn && phase === 'fight' && s.phase === 'fight' && !SH.domain();
-el.hidden = !on; if (!on) { orderKey = ''; return; }
+const was = el.hidden; el.hidden = !on; if (!on) { orderKey = ''; return; }
+if (was && bandC && phase === 'fight') { const ob = el.getBoundingClientRect().bottom - root.getBoundingClientRect().top; if (ob > 0 && bandC.edge.t < ob + FIELD.edgeY - 0.5) { bandC = null; relayout(); } }
 const L = forecast(s, 6), key = L.map((x) => `${x.uid}:${x.kind}${x.now ? '*' : ''}`).join(','); if (key === orderKey) return; orderKey = key;
-el.innerHTML = L.map((x, i) => { const u = unitOf(s, x.uid), src = u.side === 'hero' ? o.avatarOf?.(u.id) ?? '' : `assets/formation/enemy-${u.id}.webp`, tag = T.orderTag[x.kind]; return `<i data-u="${x.uid}" data-k="${x.kind}" class="${u.side === 'hero' ? 'me' : 'foe'}${x.now ? ' now' : ''}${u.side === 'enemy' ? ' fig' : ''}${tag ? (x.kind === 'ult' ? ' ult' : ' boss') : ''}"><span><img alt="" src="${src}"></span>${tag ? `<b>${tag}</b>` : ''}</i>`; }).join('');
+el.innerHTML = L.map((x, i) => { const u = unitOf(s, x.uid), src = u.side === 'hero' ? o.avatarOf?.(u.id) ?? '' : `assets/show/icon-${u.id}.webp`, tag = T.orderTag[x.kind]; return `<i data-u="${x.uid}" data-k="${x.kind}" class="${u.side === 'hero' ? 'me' : 'foe'}${x.now ? ' now' : ''}${u.side === 'enemy' ? ' fig' : ''}${tag ? (x.kind === 'ult' ? ' ult' : ' boss') : ''}"><span><img alt="" src="${src}"></span>${tag ? `<b>${tag}</b>` : ''}</i>`; }).join('');
 }
 const stat = (uid) => { let o2 = stats.get(uid); if (!o2) stats.set(uid, o2 = { dmg: 0, heal: 0, taken: 0 }); return o2; };
 function applyHits(e, quiet = false) {
@@ -788,13 +791,13 @@ const big = h.crit || h.killed || e.ult, sd = big ? HIT133.stopBig : HIT133.stop
 frozen.set(h.id, Math.max(frozen.get(h.id) ?? 0, time + sd)); whites.set(h.id, time + HIT133.white);
 if (!h.killed) kbs.set(h.id, { t0: time + sd, dir: away, amp: (big ? HIT133.kbBig : HIT133.kb) * W / LAYOUT.ref[0] });
 if (ec && !FX.low()) FX.sparks(b.x, b.y, away, { n: HIT133.sparks, color: rgbOf(ec), life: 0.3 });
-if (h.killed && t.side === 'enemy') { gone.set(h.id, time + sd); later(sd, () => shatter(t, away)); if (!s.units.some((x) => x.alive && x.side === 'enemy')) slowT = time + sd + KILL133.slow; }
+if (h.killed && t.side === 'enemy') { const dd = CB.has(t) ? KILL133.down / Math.max(1, tier) : 0; if (dd) CB.play(t, 'down', { dur: dd * speed }); gone.set(h.id, time + sd + dd); later(sd + dd, () => { shatter(t, away); CB.forget(t); });  if (!s.units.some((x) => x.alive && x.side === 'enemy')) slowT = time + sd + KILL133.slow; }
 }
 const fly = h.killed && t.side === 'enemy' && (e.ult || h.crit) && !fixedView();
 const ua = uaOf(t);
 if (fly) anim.set(h.id, { type: 'fly', t0: time, len: 0.6, dir: away });
 else if (e.kind === 'pierce' && !h.killed) anim.set(h.id, { type: 'push', t0: time, len: 0.35, dir: away });
-else if (CB.has(t)) { if (h.killed || CB.current(t) === 'idle') CB.play(t, h.killed ? 'down' : 'hit');  if (h.killed) { const D = CB.sheets[t.id].actions.down, dl = D.frames / (D.fps ?? CB.sheets[t.id].fps ?? 12) / speed; anim.set(h.id, { type: 'down', t0: time, len: dl + 0.5, hold: dl }); } flashAt.set(h.id, time + 0.16); }
+else if (CB.has(t)) { if (!(h.killed && t.side === 'enemy' && fixedView()) && (h.killed || CB.current(t) === 'idle')) CB.play(t, h.killed ? 'down' : 'hit');  if (h.killed) { const D = CB.sheets[t.id].actions.down, dl = D.frames / (D.fps ?? CB.sheets[t.id].fps ?? 12) / speed; anim.set(h.id, { type: 'down', t0: time, len: dl + 0.5, hold: dl }); } flashAt.set(h.id, time + 0.16); }
 else if (ua) { if (h.killed) ua.play('die'); else if (ua.current() === 'idle' || ua.current() === 'walk') ua.play('hit'); flashAt.set(h.id, time + 0.16); }
 else { const dl = SHEET(t) ? SH.onHit(t, h.killed) : 0; if (dl) anim.set(h.id, { type: 'down', t0: time, len: dl + 0.5, hold: dl }); else if (t.side === 'enemy' && SHEET(t)) { if (h.killed) { const bomb = t.id === 'bomber'; anim.set(h.id, { type: 'die', t0: time, len: (bomb ? 0.25 : 0) + 0.18, hold: bomb ? 0.25 : 0, shrink: true, dir: t.facing }); if (!bomb) shards(t); } else anim.set(h.id, { type: 'hit', t0: time, len: 0.12, dir: t.facing, quick: true }); }
 else anim.set(h.id, { type: h.killed ? 'die' : 'hit', t0: time, len: h.killed ? 0.7 : 0.2, dir: t.facing }); }
@@ -935,7 +938,7 @@ paintBody(G, u, x, y, h, { flip, lean, alpha, flash, scale, breathe, first });
 }
 function paintBody(G, u, x, y, h, { flip = false, lean = 0, alpha = 1, flash = 0, scale = 1, breathe = 1, hue = null, first = false } = {}) {
 if (SHEET(u) && SH.draw(G, u, x, y, h, { flip, lean, alpha, flash, scale })) return;
-if (CB.draw(G, u, x, y, h, { flip, lean, alpha, flash, scale, first })) return;
+if (CB.draw(G, u, x, y, h, { flip, lean, alpha, flash, scale, first, breathe: CHIBI_FX[u.id]?.breathe && CB.current(u) === 'idle' ? breathe : 1, tint: hue == null ? null : (im) => tintOf(im, hue) })) return;
 if (!BATTLE_BODY.chibi && opts.show && SH.still(G, u, x, y, h, { flip, lean, alpha, flash, scale, breathe })) return;
 const ua = uaOf(u);
 if (ua) {
@@ -1257,10 +1260,10 @@ const foesOf = (cs) => { const cfg = opts.setupOf(cs), t = new Set((cfg.waves ??
 async function fight() {
 if (starting) return;
 const ids = cells.map((c) => c.id);
-const foeTypes = foesOf(cells); if (!opts.show && BATTLE_BODY.chibi) { CB.release(ids); await CB.load([...ids, ...foeTypes]); }
+const foeTypes = foesOf(cells); if (!opts.show && BATTLE_BODY.chibi) { CB.release([...ids, ...foeTypes]); await CB.load([...ids, ...foeTypes]); }
 if (opts.show) {
 starting = true; phase = 'load'; const lb = Q('.fm-load b'); let pct = 0;
-const job = Promise.all([SH.load([...ids, ...foeTypes], (p) => { pct = p; lb.textContent = `${T.loading} ${Math.round(p * 100)}%`; }), BATTLE_BODY.chibi ? (CB.release(ids), CB.load([...ids, ...foeTypes])) : null]);
+const job = (BATTLE_BODY.chibi ? (CB.release([...ids, ...foeTypes]), CB.load([...ids, ...foeTypes])) : Promise.resolve([])).then((got) => SH.load([...ids, ...foeTypes.filter((f) => !got?.includes(f))], (p) => { pct = p; lb.textContent = `${T.loading} ${Math.round(p * 100)}%`; }));
 try {
 const quick = await Promise.race([job.then(() => true), new Promise((r) => setTimeout(() => r(false), LOAD_QUICK_MS))]);
 if (!quick) { show('load'); lb.textContent = `${T.loading} ${Math.round(pct * 100)}%`; Q('.fm-load').hidden = false; await job; }
@@ -1309,7 +1312,7 @@ return { body: (u) => body(u), fx: FX, vfx: vfxUrl, show: SH, spread, ready, ope
 restart: () => { if (phase !== 'fight') return false; paused = false; pzHold = 0; Q('.fm-pz').hidden = true; fight(); return true; }, retreat: () => { paused = false; pzHold = 0; ended = true; opts.onRetreat?.(); },
 pauseStats: () => { if (!s || phase !== 'fight') return null; const foes = s.units.filter((u) => u.side === 'enemy'), heroes = s.units.filter((u) => u.side === 'hero'), later = (s.waves ?? []).reduce((a, w) => a + (w?.length ?? 0), 0);
 return { kills: foes.filter((u) => !u.alive).length, foes: foes.length + later, alive: heroes.filter((u) => u.alive).length, total: heroes.length, left: timeLeft(s), wave: s.wave, waves: s.waveOf, ...(s.weekly ? { dmg: s.bossDmg ?? 0 } : {}) }; },
-hold: (on) => { coachHeld = !!on && phase === 'fight' && !ended; }, speed: () => tier, cellAt, proj, bounds: () => { const E = band()?.edge, oe = Q('.fm-order')?.getBoundingClientRect(), hu = [Q('.fm-hud'), Q('.fm-hrow')].map((e) => e?.getBoundingClientRect()).filter((r) => r?.height).sort((a, b) => a.top - b.top)[0], rr = root.getBoundingClientRect(); return { W, H, E, order: oe && oe.height ? oe.bottom - rr.top : null, hud: hu && hu.height ? hu.top - rr.top : null, units: figs(true).map((q) => { const d = drawn.get(q.uid), bw = geo().colW * 0.7 * (d?.k ?? 1); return { id: q.id, side: q.side, l: Math.round(Math.min(q.l, q.x - bw / 2 - (q.side === 'enemy' ? 15 : 1))), r: Math.round(Math.max(q.r, q.x + bw / 2 + 1)), t: Math.round(Math.min(q.t, q.y - (d?.h ?? 0) - BAR_TOP)), b: Math.round(q.b), cx: Math.round(q.x), core: Math.round(q.x + (q.f.cl + q.f.cr) / 2), cell: (() => { const u0 = s.units.find((v) => v.uid === q.uid); return u0 ? Math.round(proj(u0.x, u0.y).x) : null; })() }; }) }; }, chibi: () => ({ log: cbLog.slice(), mem: CB.memory(), missing: [...CB.missing], units: (s?.units ?? []).filter((u) => CB.has(u)).map((u) => ({ id: u.id, ...CB.frame(u) })) }), cam: () => (vc ? { k: vc.k, p: +vc.p.toFixed(2) } : null), shake: () => FX.low(), figs: () => figs().map(({ f, ...u }) => u), occl, size: () => ({ W, H }) };
+hold: (on) => { coachHeld = !!on && phase === 'fight' && !ended; }, pose: (uid, name, f) => { const u = s?.units.find((x) => x.uid === uid); return !!u && CB.pose(u, name, f); },  speed: () => tier, cellAt, proj, bounds: () => { const E = band()?.edge, oe = Q('.fm-order')?.getBoundingClientRect(), hu = [Q('.fm-hud'), Q('.fm-hrow')].map((e) => e?.getBoundingClientRect()).filter((r) => r?.height).sort((a, b) => a.top - b.top)[0], rr = root.getBoundingClientRect(); return { W, H, E, order: oe && oe.height ? oe.bottom - rr.top : null, hud: hu && hu.height ? hu.top - rr.top : null, units: figs(true).map((q) => { const d = drawn.get(q.uid), bw = geo().colW * 0.7 * (d?.k ?? 1); return { id: q.id, side: q.side, l: Math.round(Math.min(q.l, q.x - bw / 2 - (q.side === 'enemy' ? 15 : 1))), r: Math.round(Math.max(q.r, q.x + bw / 2 + 1)), t: Math.round(Math.min(q.t, q.y - (d?.h ?? 0) - BAR_TOP)), b: Math.round(q.b), cx: Math.round(q.x), core: Math.round(q.x + (q.f.cl + q.f.cr) / 2), cell: (() => { const u0 = s.units.find((v) => v.uid === q.uid); return u0 ? Math.round(proj(u0.x, u0.y).x) : null; })() }; }) }; }, chibi: () => ({ log: cbLog.slice(), mem: CB.memory(), missing: [...CB.missing], units: (s?.units ?? []).filter((u) => CB.has(u)).map((u) => ({ id: u.id, ...CB.frame(u) })) }), cam: () => (vc ? { k: vc.k, p: +vc.p.toFixed(2) } : null), shake: () => FX.low(), figs: (base = false, raw = false) => figs(base).map(({ f, ...u }) => (raw ? { ...u, f } : u)), occl, size: () => ({ W, H }) };
 }
 
 //# sourceURL=src/formation/view.js

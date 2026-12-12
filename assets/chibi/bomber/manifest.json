@@ -1,0 +1,78 @@
+{
+ "id": "bomber",
+ "fps": 12,
+ "figH": 220,
+ "faces": "left",
+ "actions": {
+  "idle": {
+   "file": "idle.webp",
+   "frames": 25,
+   "cols": 16,
+   "rows": 2,
+   "frame": [
+    249,
+    228
+   ],
+   "anchor": [
+    118.2,
+    223.6
+   ],
+   "loop": true,
+   "impact": [],
+   "fps": 8
+  },
+  "attack": {
+   "file": "attack.webp",
+   "frames": 17,
+   "cols": 11,
+   "rows": 2,
+   "frame": [
+    345,
+    223
+   ],
+   "anchor": [
+    178.9,
+    218.5
+   ],
+   "loop": false,
+   "impact": [
+    8,
+    9
+   ]
+  },
+  "hit": {
+   "file": "hit.webp",
+   "frames": 9,
+   "cols": 9,
+   "rows": 1,
+   "frame": [
+    306,
+    226
+   ],
+   "anchor": [
+    117.7,
+    221.5
+   ],
+   "loop": false,
+   "impact": []
+  },
+  "down": {
+   "file": "down.webp",
+   "frames": 18,
+   "cols": 12,
+   "rows": 2,
+   "frame": [
+    320,
+    266
+   ],
+   "anchor": [
+    126.2,
+    244.6
+   ],
+   "loop": false,
+   "impact": [],
+   "hold": true
+  }
+ },
+ "kind": "enemy"
+}

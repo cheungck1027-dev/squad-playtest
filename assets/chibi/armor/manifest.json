@@ -1,0 +1,78 @@
+{
+ "id": "armor",
+ "fps": 12,
+ "figH": 250,
+ "faces": "left",
+ "actions": {
+  "idle": {
+   "file": "idle.webp",
+   "frames": 25,
+   "cols": 24,
+   "rows": 2,
+   "frame": [
+    163,
+    260
+   ],
+   "anchor": [
+    82.2,
+    255.2
+   ],
+   "loop": true,
+   "impact": [],
+   "fps": 8
+  },
+  "attack": {
+   "file": "attack.webp",
+   "frames": 19,
+   "cols": 18,
+   "rows": 2,
+   "frame": [
+    216,
+    256
+   ],
+   "anchor": [
+    125.9,
+    251.7
+   ],
+   "loop": false,
+   "impact": [
+    10,
+    11
+   ]
+  },
+  "hit": {
+   "file": "hit.webp",
+   "frames": 8,
+   "cols": 8,
+   "rows": 1,
+   "frame": [
+    203,
+    259
+   ],
+   "anchor": [
+    119.5,
+    254.1
+   ],
+   "loop": false,
+   "impact": []
+  },
+  "down": {
+   "file": "down.webp",
+   "frames": 18,
+   "cols": 14,
+   "rows": 2,
+   "frame": [
+    277,
+    265
+   ],
+   "anchor": [
+    143.9,
+    254.1
+   ],
+   "loop": false,
+   "impact": [],
+   "hold": true
+  }
+ },
+ "kind": "enemy"
+}

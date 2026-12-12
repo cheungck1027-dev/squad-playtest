@@ -1,0 +1,77 @@
+{
+ "id": "runner",
+ "fps": 12,
+ "figH": 240,
+ "faces": "left",
+ "actions": {
+  "idle": {
+   "file": "idle.webp",
+   "frames": 25,
+   "cols": 25,
+   "rows": 1,
+   "frame": [
+    149,
+    248
+   ],
+   "anchor": [
+    75.5,
+    243.9
+   ],
+   "loop": true,
+   "impact": [],
+   "fps": 8
+  },
+  "attack": {
+   "file": "attack.webp",
+   "frames": 17,
+   "cols": 17,
+   "rows": 1,
+   "frame": [
+    203,
+    248
+   ],
+   "anchor": [
+    124.8,
+    243.4
+   ],
+   "loop": false,
+   "impact": [
+    5
+   ]
+  },
+  "hit": {
+   "file": "hit.webp",
+   "frames": 9,
+   "cols": 9,
+   "rows": 1,
+   "frame": [
+    197,
+    248
+   ],
+   "anchor": [
+    74.4,
+    243.9
+   ],
+   "loop": false,
+   "impact": []
+  },
+  "down": {
+   "file": "down.webp",
+   "frames": 20,
+   "cols": 14,
+   "rows": 2,
+   "frame": [
+    271,
+    260
+   ],
+   "anchor": [
+    96.8,
+    243.9
+   ],
+   "loop": false,
+   "impact": [],
+   "hold": true
+  }
+ },
+ "kind": "enemy"
+}
