@@ -3,7 +3,7 @@ export const LAYOUT = {
 ref: [390, 844], xs: [36, 100, 164, 226, 290, 354], mid: 195, y0: 322, row: 66, stagger: 33, staggerE: 45, scale: [0.86, 1.12],
 band: { hero: [6, 193], enemy: [197, 384], y: [290, 640] }, box: { w: 0.5, top: 0.85, foot: 0.1, art: 0.66 },
 };
-export const FIELD = { unit: 0.19, head: 0.9, gap: 18, span: 4.68, scale: [0.9, 1.08], tol: 0.08, boxW: 0.42, boxTop: 0.93, boxFoot: 0.03, art: 0.5, band: { hero: [2, 200], enemy: [190, 388] } };
+export const FIELD = { unit: 0.19, head: 0.9, gap: 18, span: 4.68, scale: [0.9, 1.08], tol: 0.08, edge: 8, edgeY: 3, boxW: 0.42, boxTop: 0.93, boxFoot: 0.03, art: 0.5, band: { hero: [2, 200], enemy: [190, 388] } };
 const L = LAYOUT, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function refX(gx) {
 const xs = L.xs, i = clamp(Math.floor(gx), 0, xs.length - 2), f = gx - i;
@@ -27,7 +27,7 @@ const BW = band ? FIELD.boxW : L.box.w, ART = band ? FIELD.art : L.box.art, TOL 
 for (const side of ['hero', 'enemy']) {
 const base = items.filter((u) => u.side === side), [bx0, bx1] = (band ? FIELD : L).band[side];
 const BT = band ? FIELD.boxTop : L.box.top, BF = band ? FIELD.boxFoot : L.box.foot, box = (u) => { if (u.bx) return { l: u.x + u.ox + u.bx.l, r: u.x + u.ox + u.bx.r, t: u.y + u.oy + u.bx.t, b: u.y + u.oy - u.h * BF }; const w = u.h * (u.w ?? BW); return { l: u.x + u.ox - w / 2, r: u.x + u.ox + w / 2, t: u.y + u.oy - u.h * BT, b: u.y + u.oy - u.h * BF }; };
-const clampU = (u) => { const w = u.bx ? (side === 'hero' ? u.bx.r : -u.bx.l) : u.h * (u.w ?? BW) / 2, e = u.bx ? Math.max(side === 'hero' ? -u.bx.l : u.bx.r, u.h * ART / 2) : u.h * Math.max(u.w ?? BW, ART) / 2; u.ox = clamp(u.ox, bx0 * sx + (side === 'hero' ? e : w) - u.x, bx1 * sx - (side === 'hero' ? w : e) - u.x); u.oy = clamp(u.oy, Y[0] * sy - u.y, Y[1] * sy - u.y); };
+const clampU = (u) => { const w = u.bx ? (side === 'hero' ? u.bx.r : -u.bx.l) : u.h * (u.w ?? BW) / 2, e = u.bx ? Math.max(side === 'hero' ? -u.bx.l : u.bx.r, u.h * ART / 2) : u.h * Math.max(u.w ?? BW, ART) / 2; u.ox = clamp(u.ox, bx0 * sx + (side === 'hero' ? e : w) - u.x, bx1 * sx - (side === 'hero' ? w : e) - u.x); u.oy = clamp(u.oy, Y[0] * sy - u.y, Y[1] * sy - u.y); const E = band?.edge, F = u.fb; if (E && F) { u.ox = clamp(u.ox, E.l - F.l - u.x, E.r - F.r - u.x); u.oy = clamp(u.oy, E.t - F.t - u.y, E.b - F.b - u.y); } };
 const tol = (A, B) => TOL * Math.min(A.r - A.l, B.r - B.l);
 const count = (us) => { let n = 0; for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) { const A = box(us[i]), B = box(us[j]); if (Math.min(A.r, B.r) - Math.max(A.l, B.l) > 1 + tol(A, B) && Math.min(A.b, B.b) - Math.max(A.t, B.t) > 1) n++; } return n; };
 const relax = (k) => {

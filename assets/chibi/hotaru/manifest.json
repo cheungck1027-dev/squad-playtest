@@ -1,0 +1,133 @@
+{
+ "id": "hotaru",
+ "fps": 12,
+ "figH": 280,
+ "faces": "right",
+ "actions": {
+  "idle": {
+   "file": "idle.webp",
+   "frames": 25,
+   "cols": 21,
+   "rows": 2,
+   "frame": [
+    188,
+    288
+   ],
+   "anchor": [
+    81.8,
+    283.8
+   ],
+   "loop": true,
+   "impact": [],
+   "fps": 8
+  },
+  "attack": {
+   "file": "attack.webp",
+   "frames": 18,
+   "cols": 16,
+   "rows": 2,
+   "frame": [
+    240,
+    289
+   ],
+   "anchor": [
+    80.1,
+    283.8
+   ],
+   "loop": false,
+   "impact": [
+    9,
+    11
+   ]
+  },
+  "skill": {
+   "file": "skill.webp",
+   "frames": 30,
+   "cols": 18,
+   "rows": 2,
+   "frame": [
+    218,
+    353
+   ],
+   "anchor": [
+    92.1,
+    348.1
+   ],
+   "loop": false,
+   "impact": [
+    14,
+    20
+   ]
+  },
+  "ult": {
+   "file": "ult.webp",
+   "frames": 39,
+   "cols": 21,
+   "rows": 2,
+   "frame": [
+    188,
+    305
+   ],
+   "anchor": [
+    75.0,
+    300.2
+   ],
+   "loop": false,
+   "impact": [
+    30,
+    33
+   ]
+  },
+  "hit": {
+   "file": "hit.webp",
+   "frames": 9,
+   "cols": 9,
+   "rows": 1,
+   "frame": [
+    196,
+    304
+   ],
+   "anchor": [
+    89.5,
+    298.9
+   ],
+   "loop": false,
+   "impact": []
+  },
+  "down": {
+   "file": "down.webp",
+   "frames": 20,
+   "cols": 14,
+   "rows": 2,
+   "frame": [
+    279,
+    308
+   ],
+   "anchor": [
+    128.0,
+    301.4
+   ],
+   "loop": false,
+   "impact": [],
+   "hold": true
+  },
+  "win": {
+   "file": "win.webp",
+   "frames": 24,
+   "cols": 21,
+   "rows": 2,
+   "frame": [
+    182,
+    327
+   ],
+   "anchor": [
+    75.0,
+    321.6
+   ],
+   "loop": false,
+   "impact": [],
+   "hold": true,
+   "fps": 8
+  }
+ }
+}

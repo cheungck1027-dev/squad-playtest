@@ -1,0 +1,133 @@
+{
+ "id": "falcon",
+ "fps": 12,
+ "figH": 280,
+ "faces": "right",
+ "actions": {
+  "idle": {
+   "file": "idle.webp",
+   "frames": 25,
+   "cols": 19,
+   "rows": 2,
+   "frame": [
+    209,
+    288
+   ],
+   "anchor": [
+    90.0,
+    283.8
+   ],
+   "loop": true,
+   "impact": [],
+   "fps": 8
+  },
+  "attack": {
+   "file": "attack.webp",
+   "frames": 15,
+   "cols": 9,
+   "rows": 2,
+   "frame": [
+    437,
+    288
+   ],
+   "anchor": [
+    199.5,
+    283.8
+   ],
+   "loop": false,
+   "impact": [
+    6,
+    8
+   ]
+  },
+  "skill": {
+   "file": "skill.webp",
+   "frames": 32,
+   "cols": 9,
+   "rows": 4,
+   "frame": [
+    440,
+    330
+   ],
+   "anchor": [
+    204.5,
+    325.3
+   ],
+   "loop": false,
+   "impact": [
+    13,
+    19
+   ]
+  },
+  "ult": {
+   "file": "ult.webp",
+   "frames": 42,
+   "cols": 11,
+   "rows": 4,
+   "frame": [
+    345,
+    313
+   ],
+   "anchor": [
+    163.0,
+    308.9
+   ],
+   "loop": false,
+   "impact": [
+    21,
+    31
+   ]
+  },
+  "hit": {
+   "file": "hit.webp",
+   "frames": 10,
+   "cols": 10,
+   "rows": 1,
+   "frame": [
+    274,
+    288
+   ],
+   "anchor": [
+    132.8,
+    283.8
+   ],
+   "loop": false,
+   "impact": []
+  },
+  "down": {
+   "file": "down.webp",
+   "frames": 16,
+   "cols": 13,
+   "rows": 2,
+   "frame": [
+    306,
+    301
+   ],
+   "anchor": [
+    164.6,
+    285.7
+   ],
+   "loop": false,
+   "impact": [],
+   "hold": true
+  },
+  "win": {
+   "file": "win.webp",
+   "frames": 24,
+   "cols": 12,
+   "rows": 2,
+   "frame": [
+    324,
+    333
+   ],
+   "anchor": [
+    163.6,
+    329.1
+   ],
+   "loop": false,
+   "impact": [],
+   "hold": true,
+   "fps": 8
+  }
+ }
+}

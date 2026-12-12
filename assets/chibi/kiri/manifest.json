@@ -1,0 +1,133 @@
+{
+ "id": "kiri",
+ "fps": 12,
+ "figH": 280,
+ "faces": "right",
+ "actions": {
+  "idle": {
+   "file": "idle.webp",
+   "frames": 25,
+   "cols": 20,
+   "rows": 2,
+   "frame": [
+    193,
+    288
+   ],
+   "anchor": [
+    86.2,
+    283.8
+   ],
+   "loop": true,
+   "impact": [],
+   "fps": 8
+  },
+  "attack": {
+   "file": "attack.webp",
+   "frames": 19,
+   "cols": 17,
+   "rows": 2,
+   "frame": [
+    233,
+    325
+   ],
+   "anchor": [
+    79.9,
+    320.3
+   ],
+   "loop": false,
+   "impact": [
+    14,
+    16
+   ]
+  },
+  "skill": {
+   "file": "skill.webp",
+   "frames": 27,
+   "cols": 10,
+   "rows": 3,
+   "frame": [
+    393,
+    288
+   ],
+   "anchor": [
+    146.6,
+    283.8
+   ],
+   "loop": false,
+   "impact": [
+    10,
+    14
+   ]
+  },
+  "ult": {
+   "file": "ult.webp",
+   "frames": 38,
+   "cols": 16,
+   "rows": 3,
+   "frame": [
+    236,
+    320
+   ],
+   "anchor": [
+    74.2,
+    315.2
+   ],
+   "loop": false,
+   "impact": [
+    18,
+    20
+   ]
+  },
+  "hit": {
+   "file": "hit.webp",
+   "frames": 10,
+   "cols": 10,
+   "rows": 1,
+   "frame": [
+    209,
+    288
+   ],
+   "anchor": [
+    74.9,
+    283.8
+   ],
+   "loop": false,
+   "impact": []
+  },
+  "down": {
+   "file": "down.webp",
+   "frames": 16,
+   "cols": 13,
+   "rows": 2,
+   "frame": [
+    298,
+    294
+   ],
+   "anchor": [
+    140.3,
+    283.8
+   ],
+   "loop": false,
+   "impact": [],
+   "hold": true
+  },
+  "win": {
+   "file": "win.webp",
+   "frames": 24,
+   "cols": 13,
+   "rows": 2,
+   "frame": [
+    300,
+    322
+   ],
+   "anchor": [
+    95.0,
+    317.8
+   ],
+   "loop": false,
+   "impact": [],
+   "hold": true,
+   "fps": 8
+  }
+ }
+}
