@@ -1,5 +1,5 @@
 import { FM128_CSS } from '@ns/src/ui/hud128.js';
-import { BATTLE_BODY, BOARD, ENERGY, FIXED, FORM_ENEMIES, FORM_HEROES, FORM_TEXT as T } from '@ns/src/data/formation.js';
+import { BATTLE_BODY, BG_GRADE, BOARD, GROUND_SHADOW, ENERGY, FIXED, FORM_ENEMIES, FORM_HEROES, FORM_TEXT as T } from '@ns/src/data/formation.js';
 import { createChibi } from '@ns/src/formation/chibi.js';
 import { tintOf } from '@ns/src/formation/tint.js';
 import { ELEMENTS } from '@ns/src/data/elements.js';
@@ -25,7 +25,8 @@ import { LIGHT_BUDGET } from '@ns/src/formation/show-fx.js';
 import { ultPath } from '@ns/src/formation/ult-path.js';
 import { formatCount } from '@ns/src/core/format.js';
 import { dlg98Css, dlg98Row } from '@ns/src/ui/dialog98.js';
-import { BODY_W, LAYOUT, nearest, place as layPlace, solve as laySolve } from '@ns/src/formation/layout.js';
+import { CAM, HIT133, KILL133, MOVE133, NUM133 } from '@ns/src/formation/feel.js';
+import { BODY_W, FIELD, LAYOUT, nearest, place as layPlace, solve as laySolve } from '@ns/src/formation/layout.js';
 export const FORM_CSS = `
 .fm{--fm-sat:var(--sat,env(safe-area-inset-top,0px));--fm-sab:var(--sab,env(safe-area-inset-bottom,0px));--fm-line:rgba(226,196,140,.9);--fm-ink:#5E4E40;--fm-serif:"PG Serif","Noto Serif TC","Songti TC",serif;--fm-sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
   position:absolute;inset:0;overflow:hidden;background:#2E2840;container-type:size;touch-action:none;font-family:var(--fm-sans);color:#FFF6DE;-webkit-user-select:none;user-select:none}
@@ -263,6 +264,7 @@ const FORM97_CSS = `
 .fm.fm-dep .fm-bench button.k12{width:clamp(58px,calc(16.6cqw / var(--fmz,1)),96px)}
 `;
 const TAU = Math.PI * 2;
+const rgbOf = (hex) => { const n = parseInt(hex.slice(1), 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; };
 const ENEMY_H = { walker: 0.62, runner: 0.42, armor: 0.78, bomber: 0.62, boss: 1.15 };
 const ENEMY_H_SHOW = { walker: 0.73, runner: 0.89, armor: 0.88, bomber: 0.7, boss: 1.35 };
 const FLOAT = { lift: 26, amp: 3, period: 1.6 };
@@ -295,7 +297,7 @@ root.appendChild(Q('.fm-bars')); Q('.fm-bars').hidden = true;
 const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let actTarget = null, assets = null, s = null, opts = {}, speed = 0.5, tier = 1, raf = 0, last = 0, W = 0, H = 0, dpr = 1, ended = false, skipping = false, time = 0, acc = 0, freeze = 0, phase = 'idle', cells = [], endAt = 0, endInfo = null, logOn = false;
 const cutSeen = new Set(), fx = { nums: [], pulses: [], shots: [], slashes: [], beams: [] }, anim = new Map(), side = {}, rigs = {}, uas = new Map(), flashAt = new Map(), critAt = new Map(), logLines = [];
-const FX = createFx({ low: () => o.quality?.() === 'low' || o.saver?.() === true,  shake: () => o.shake?.() ?? !reduced, speed: () => Math.max(1, speed) });
+const FX = createFx({ low: () => o.quality?.() === 'low' || o.saver?.() === true,  shake: () => o.shake?.() ?? !reduced, speed: () => Math.max(1, speed), big: () => fixedView(), numK: () => Math.max(NUM133.minK, Math.min(NUM133.maxK, H / 844)) });
 const vfxUrl = {}, delayed = [];
 let cxHold = -1, cxN = 0, cxSum = 0, cxWho = [], sealKey = '';
 const frozen = new Map(), stats = new Map(), chainCrit = new Set();
@@ -312,7 +314,7 @@ snap: (cv2, u, h, color) => snap(cv2, u, h, color),
 units: () => s?.units ?? [],
 ultMode: () => o.ultMode?.() ?? (o.cutin?.() === false ? 'lite' : 'first'), freeze: (ids, sec) => { for (const id of ids) frozen.set(id, Math.max(frozen.get(id) ?? 0, time + sec / speed)); }, liteCut: (u, d) => cutinLite(u, d),
 fixed: () => fixedView(),
-portraitOf: (id) => o.portraitOf?.(id) ?? '', nameOf: (u) => nameOf(u), speed: () => speed, fxSpeed: () => Math.max(1, speed), sfx: (n) => opts.sfx?.(n, { tempo: Math.max(1, speed) }), duck: (on) => opts.duck?.(on) });
+portraitOf: (id) => o.portraitOf?.(id) ?? '', nameOf: (u) => nameOf(u), speed: () => speed, low: () => FX.low(), fxSpeed: () => Math.max(1, speed), sfx: (n) => opts.sfx?.(n, { tempo: Math.max(1, speed) }), duck: (on) => opts.duck?.(on) });
 root.addEventListener('pointerdown', (ev) => { if (SH.busy() && !ev.target.closest?.('.fm-top,.fm-pz')) SH.tap(); });
 const uaOf = (u) => { if (SHEET(u) || CB.has(u)) return null; const R = rigOf(u.id); if (!R) return null; let a = uas.get(u.uid); if (!a) { a = createUnitAnim(R); uas.set(u.uid, a); } return a; };
 const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
@@ -322,36 +324,48 @@ const ready = Promise.all([loadAssets('assets/defense/', o.avatarOf ?? null), fe
 ...list.filter((f) => f.startsWith('vfx/')).map(async (f) => { const k = f.slice(4, -5); vfxUrl[k] = `assets/formation/${f}`; const im = await loadImg(vfxUrl[k]); if (im) { FX.sprites[k] = im; im.decode?.().catch(() => {}); } else delete vfxUrl[k]; }),
 ...list.filter((f) => f.startsWith('rig-') && f.endsWith('.json')).map(async (f) => { const id = f.slice(4, -5), r = await loadRig('assets/formation/', id); if (r) rigs[id] = r; })]); return a; });
 let isReady = false; ready.then(() => { isReady = true; }, () => {});
-function resize() { W = root.clientWidth; H = root.clientHeight; root.style.setProperty('--fmz', String(stageN(W || 390, H || 844))); dpr = Math.min(2, globalThis.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+function resize() { bandC = null; W = root.clientWidth; H = root.clientHeight; root.style.setProperty('--fmz', String(stageN(W || 390, H || 844))); dpr = Math.min(2, globalThis.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
 addEventListener('resize', () => { resize(); relayout(); if (pzHold) pzHold = 1; });
 function geo() {
 const big = !!opts.show;
 const wBot = Math.min(W, H * 0.6), colW = wBot / BOARD.cols, rowH = Math.min((H * (big ? 0.56 : 0.5)) / BOARD.rows, colW * (big ? 1.6 : 1.45)), bot = H * (big ? 0.78 : 0.75), top = bot - rowH * BOARD.rows;
-return { wBot, wTop: wBot * 0.82, colW, rowH, top, bot, unit: big ? H * 0.155 : Math.min(H * 0.145, colW * 2.3) };
+return { wBot, wTop: wBot * 0.82, colW, rowH, top, bot, unit: fixedView() ? H * FIELD.unit : big ? H * 0.155 : Math.min(H * 0.145, colW * 2.3) };
+}
+let bandC = null, bandPh = '', bandT = -1;
+function band() {
+if (bandC && bandPh === phase) return bandC;
+if (!W || !H) return null;
+const rr = root.getBoundingClientRect(), vis = (q) => { const e = Q(q); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return b.height ? b : null; };
+let top = 0; for (const q of ['.fm-top', '.fm-bars', '.fm-order', '.fm-pre']) { const b = vis(q); if (b) top = Math.max(top, b.bottom - rr.top); }
+const lo = vis(phase === 'deploy' ? '.fm-deploy' : '.fm-hud'), bot = (lo ? lo.top - rr.top : H * 0.8) - 6, u = H * FIELD.unit;
+top = Math.max(top, H * 0.08) + u * FIELD.scale[0] * FIELD.head + FIELD.gap;
+bandC = { top: Math.min(top, bot - u * 0.9), bot }; bandPh = phase; return bandC;
 }
 const fixedView = () => !!(opts.show && s?.fixed && (phase === 'fight' || phase === 'deploy'));
 const lay = new Map();
 function relayout() {
 if (!fixedView() || !s) return;
-const items = s.units.filter((u) => u.alive).map((u) => { const p = layPlace(u.x, u.y, W, H); return { id: u.uid, side: u.side, x: p.x, y: p.y, h: heightOf(u, p.k), w: u.side === 'enemy' ? BODY_W[u.id] : undefined }; });
-const r = laySolve(items, W, H); lay.clear(); for (const [id, o2] of r) lay.set(id, o2); relayout.left = r.left;
+bandC = null; { const n = s.units.filter((u) => u.alive && u.side === 'enemy').length; crowdK = n > 5 ? Math.max(0.8, Math.sqrt(5 / n)) : 1; }
+const items = s.units.filter((u) => u.alive).map((u) => { const p = layPlace(u.x, u.y, W, H, band()), h = heightOf(u, p.k), f = figOf(u, h); return { id: u.uid, side: u.side, x: p.x, y: p.y, h, w: u.side === 'enemy' ? BODY_W[u.id] : undefined, bx: f ? { l: f.cl, r: f.cr, t: f.t } : undefined }; });
+const r = laySolve(items, W, H, band()); lay.clear(); for (const [id, o2] of r) lay.set(id, o2); relayout.left = r.left;
 if (opts.weekly) for (const u of s.units) if (u.side === 'enemy' && u.cfg?.boss && lay.has(u.uid)) { const o2 = lay.get(u.uid); lay.set(u.uid, { ...o2, x: o2.x + BOSS_NUDGE }); }
 if (phase === 'deploy') { spread.clear(); for (const [id, o2] of lay) spread.set(id, { x: o2.x, y: o2.y }); }
 }
 function layOf(u, dt) { const t = lay.get(u.uid) ?? { x: 0, y: 0 }, o2 = spread.get(u.uid) ?? { x: t.x, y: t.y }, k = Math.min(1, dt * 10); o2.x += (t.x - o2.x) * k; o2.y += (t.y - o2.y) * k; spread.set(u.uid, o2); return o2; }
 function proj(gx, gy) {
-if (fixedView()) { const q = layPlace(gx, gy, W, H); return { x: q.x, y: q.y, k: q.k, G: geo() }; }
+if (fixedView()) { const q = layPlace(gx, gy, W, H, band()); return { x: q.x, y: q.y, k: q.k, G: geo() }; }
 const G = geo(), v = (gy + 0.5) / BOARD.rows, wv = G.wTop + (G.wBot - G.wTop) * v;
 return { x: W / 2 + ((gx + 0.5) / BOARD.cols - 0.5) * wv, y: G.top + (G.bot - G.top) * v, k: wv / G.wBot, G };
 }
 function corner(cx, cy) { const G = geo(), v = cy / BOARD.rows, wv = G.wTop + (G.wBot - G.wTop) * v; return [W / 2 + (cx / BOARD.cols - 0.5) * wv, G.top + (G.bot - G.top) * v]; }
 function cellAt(px, py) {
-if (fixedView()) return nearest(px, py, W, H, [0, 1, 2]);
+if (fixedView()) return nearest(px, py, W, H, [0, 1, 2], 5, band());
 const G = geo(), v = (py - G.top) / (G.bot - G.top); if (v < 0 || v >= 1) return null;
 const wv = G.wTop + (G.wBot - G.wTop) * v, u = (px - W / 2) / wv + 0.5; if (u < 0 || u >= 1) return null;
 return { x: Math.floor(u * BOARD.cols), y: Math.floor(v * BOARD.rows) };
 }
-const heightOf = (u, k) => geo().unit * (u.side === 'enemy' ? (opts.show ? ENEMY_H_SHOW : ENEMY_H)[u.id] ?? 0.62 : 1) * k;
+const heightOf = (u, k) => geo().unit * (u.side === 'enemy' ? ((opts.show ? ENEMY_H_SHOW : ENEMY_H)[u.id] ?? 0.62) * (fixedView() ? crowdK : 1) : 1) * k;
+let crowdK = 1;
 const nameOf = (u) => (u.side === 'hero' ? o.nameOf?.(u.id) ?? u.id : (u.cfg?.boss && opts.bossSkin?.name) || (FORM_ENEMIES[u.id]?.name ?? u.id));
 const coach = (text, at = 'deploy') => { if (at === 'deploy' && opts.show && phase !== 'fight') { const t = Q('.fm-hint'); t.textContent = text; t.classList.add('on'); return; }
 const c = Q('.fm-coach'); c.innerHTML = `<i class="av"></i><em>${T.coachTag}</em><p></p>`; c.querySelector('p').textContent = text; c.style.top = at === 'ult' ? 'auto' : `${Math.round(geo().top - 56)}px`; c.style.bottom = at === 'ult' ? ultCoachBottom() : 'auto';  c.classList.add('on'); };
@@ -691,17 +705,19 @@ else if (e.type === 'attack') {
 const u = unitOf(s, e.id), t = unitOf(s, e.target), ua = uaOf(u);
 const orb = fixedView() && u.side === 'enemy' && u.id === 'runner' && SH.has(u);
 const lunged = !orb && fixedView() && SH.lunge(u, t, e.impact, e.chainN > 1 ? (e.chainN - 1) * e.gap : 0);
+camFocus(u, [t]);
+const sf = fixedView() && !lunged && !orb && t && e.shot !== 'slash' ? SH.stepFwd(u, t, e.impact, e.chainN > 1 ? (e.chainN - 1) * e.gap : 0) : null, tipF = () => { const q = tip(u); return sf ? { x: q.x + sf.dx, y: q.y + sf.dy } : q; };
 if (orb && t) fx.shots.push({ shot: 'orb', id: u.id, from: (() => { const b = body(u); return { x: b.x - b.h * 0.35, y: b.y - b.h * 0.12 }; })(), to: t.uid, life: -e.impact * 0.45, max: e.impact * 0.55, seed: Math.random() });
 if (fixedView() && !lunged && t && u.side === 'hero' && e.shot === 'slash' && !SH.offset(u) && !reduced) flySlash(u, t, e.impact);
 if (e.charge) ENEMY_FX.charge(C, u);
 if (SHEET(u) && SH.attack(u, e)) {  } else if (CB.play(u, 'attack')) {  } else if (ua) ua.play('attack'); else anim.set(u.uid, { type: 'attack', t0: time, len: 0.26, melee: e.shot === 'slash' && !lunged, dir: u.facing });
 const LK = lookOf(u.id);
 if (u.side === 'hero') opts.sfx?.(e.shot === 'slash' ? 'atk_slash' : 'atk_cast', { tempo: Math.max(1, speed) });
-if (LK && e.shot !== 'slash') { const m0 = tip(u), d0 = u.facing, s0 = geo().colW * 0.3; FX.raw({ kind: 'draw', max: 0.16, fn: (g2, k) => drawCast(g2, LK, m0.x, m0.y, d0 > 0 ? 0 : Math.PI, s0, k) }); }
-if (e.shot !== 'slash' && t && !lunged && !orb) for (let i = 0; i < (e.chainN ?? 1); i++) fx.shots.push({ shot: e.shot, id: u.id, from: tip(u), to: t.uid, life: -(e.windup ?? 0) - (e.after ?? 0) - i * (e.gap ?? 0), max: Math.max(0.06, e.impact - (e.after ?? 0) - (e.windup ?? 0)), seed: Math.random() });
-} else if (e.type === 'skill') { const u = unitOf(s, e.id), t = unitOf(s, e.target); SH.skill(u, t, e); if (!SHEET(u) && !CB.play(u, 'skill')) uaOf(u)?.play('skill'); log(T.logSkill(nameOf(u), T.skillName[u.id] ?? '')); }
+if (LK && e.shot !== 'slash') { const m0 = tipF(), d0 = u.facing, s0 = geo().colW * 0.3; FX.raw({ kind: 'draw', max: 0.16, fn: (g2, k) => drawCast(g2, LK, m0.x, m0.y, d0 > 0 ? 0 : Math.PI, s0, k) }); }
+if (e.shot !== 'slash' && t && !lunged && !orb) for (let i = 0; i < (e.chainN ?? 1); i++) fx.shots.push({ shot: e.shot, id: u.id, from: tipF(), to: t.uid, life: -(e.windup ?? 0) - (e.after ?? 0) - i * (e.gap ?? 0), max: Math.max(0.06, e.impact - (e.after ?? 0) - (e.windup ?? 0)), seed: Math.random() });
+} else if (e.type === 'skill') { const u = unitOf(s, e.id), t = unitOf(s, e.target); camFocus(u, [t]); SH.skill(u, t, e); if (!SHEET(u) && !CB.play(u, 'skill')) uaOf(u)?.play('skill'); log(T.logSkill(nameOf(u), T.skillName[u.id] ?? '')); }
 else if (e.type === 'ult') {
-const u = unitOf(s, e.id), ua = uaOf(u);
+const u = unitOf(s, e.id), ua = uaOf(u); camFocus(u, [unitOf(s, e.target)], true);
 if (u?.side === 'hero' && !chainHud(s, cxHold).on) { cxSum = 0; cxWho = [u]; }
 if (u?.side === 'hero') { opts.sfx?.('ult_charge', { tempo: Math.max(1, speed) }); ultSnd.add(e.id); const L = opts.ultLine?.(u.id); if (L) later(1.1 / speed, () => { if (!u.alive) return; const b = body(u); FX.number(b.x, b.y - b.h * 1.08, L, { kind: 'ult' }); }); }
 if (u.side === 'hero') { const has = SH.has(u), path = ultPath(has, has && SH.ult(u, e)); if (path !== 'cutin') { log(T.logUlt(nameOf(u))); return; } }
@@ -747,8 +763,8 @@ const t = unitOf(s, h.id); if (!t) continue;
 const b = body(t);
 if (h.dmg || h.absorbed) {
 const kind = !h.dmg ? 'shield' : h.crit ? 'crit' : e.ult ? 'ult' : t.side === 'hero' ? 'hurt' : 'dmg';
-if (!quiet && e.chain) FX.number(b.x, b.y - b.h * 0.62, '', { kind, key: h.id, el: h.el ?? 0, sum: `c${e.id}:${h.id}`, add: (h.dmg || 0) + (h.absorbed || 0), mark: T.critMark });
-else if (!quiet) FX.number(b.x, b.y - b.h * 0.62, kind === 'crit' ? `${h.dmg}${T.critMark}` : String(h.dmg || h.absorbed), { kind, key: h.id, delay: Math.min(5, nth++) * NUM.gap, el: h.el ?? 0 });
+if (!quiet && e.chain) FX.number(b.x, b.y - b.h * 0.62, '', { kind, key: h.id, el: h.el ?? 0, sum: `c${e.id}:${h.id}`, add: (h.dmg || 0) + (h.absorbed || 0), mark: T.critMark, last: !!e.last, ec: ELEMENTS[by?.el]?.color ?? null });
+else if (!quiet) FX.number(b.x, b.y - b.h * 0.62, kind === 'crit' && !fixedView() ? `${h.dmg}${T.critMark}` : String(h.dmg || h.absorbed), { kind, key: h.id, delay: Math.min(5, nth++) * NUM.gap, el: h.el ?? 0, ec: ELEMENTS[by?.el]?.color ?? null });
 if (h.crit && SH.on) critAt.set(h.id, time + 0.24);
 const away = by ? (t.x >= by.x ? 1 : -1) : -t.facing, shot = e.shot, HL = by?.side === 'hero' && !e.ult ? lookOf(by.id) : null;
 if (!plain) {  }
@@ -764,7 +780,14 @@ else { FX.stars(b.x, b.y); if (h.crit) FX.sparks(b.x, b.y, away, { n: 6 }); }
 if (SH.on && by?.side === 'hero' && e.kind === 'normal') SH.hitSpark(by, b.x, b.y, away);
 if (h.crit && plain) { const melee = shot === 'slash', bx = b.x, by2 = b.y, sz = b.h * (melee ? 1.0 : 0.75), rot = Math.random() * 0.6 - 0.3; FX.raw({ kind: 'draw', max: 0.24, fn: (g2, k) => { FX.sprite(g2, melee ? (Math.random() < 2 ? 'slash-violet' : '') : 'burst-star', bx, by2, sz * (1 + k * 0.2), sz * (1 + k * 0.2), 1 - k, away > 0 ? rot : Math.PI + rot); } }); }
 if (e.kind !== 'burn' && (!e.chain || e.last)) stop = Math.max(stop, e.ult ? 0.12 : h.crit || (e.chain && chainCrit.has(`${e.id}:${h.id}`)) ? 0.06 : 0.03);  if (e.ult) quake = Math.max(quake, 2); else if (h.crit) quake = Math.max(quake, 1);
-const fly = h.killed && t.side === 'enemy' && (e.ult || h.crit);
+if (fixedView() && e.kind !== 'burn') {
+const big = h.crit || h.killed || e.ult, sd = big ? HIT133.stopBig : HIT133.stop, ec = ELEMENTS[by?.el]?.color;
+frozen.set(h.id, Math.max(frozen.get(h.id) ?? 0, time + sd)); whites.set(h.id, time + HIT133.white);
+if (!h.killed) kbs.set(h.id, { t0: time + sd, dir: away, amp: (big ? HIT133.kbBig : HIT133.kb) * W / LAYOUT.ref[0] });
+if (ec && !FX.low()) FX.sparks(b.x, b.y, away, { n: HIT133.sparks, color: rgbOf(ec), life: 0.3 });
+if (h.killed && t.side === 'enemy') { gone.set(h.id, time + sd); later(sd, () => shatter(t, away)); if (!s.units.some((x) => x.alive && x.side === 'enemy')) slowT = time + sd + KILL133.slow; }
+}
+const fly = h.killed && t.side === 'enemy' && (e.ult || h.crit) && !fixedView();
 const ua = uaOf(t);
 if (fly) anim.set(h.id, { type: 'fly', t0: time, len: 0.6, dir: away });
 else if (e.kind === 'pierce' && !h.killed) anim.set(h.id, { type: 'push', t0: time, len: 0.35, dir: away });
@@ -780,9 +803,10 @@ if (h.refund > 0 && by) { const bb = body(by); FX.number(bb.x, bb.y - bb.h * 0.7
 if (h.pulled && h.from) pullHint(t, h.from);
 }
 if (e.chain && e.last) for (const h of e.hits) chainCrit.delete(`${e.id}:${h.id}`);
-if (stop && fixedView()) { for (const h of e.hits) if (h.dmg || h.absorbed) frozen.set(h.id, Math.max(frozen.get(h.id) ?? 0, time + Math.min(stop, 0.06) / speed)); }
+if (stop && fixedView()) {  }
 else if (stop) FX.hitStop(stop);
-if (quake === 2) FX.shake(geo().colW * 0.16, 0.3); else if (quake === 1) FX.shake(geo().colW * 0.06, 0.12);
+if (fixedView()) { if (!FX.low() && e.hits.some((h) => (h.dmg || h.absorbed) && (h.crit || h.killed)) || (e.chain && e.n === 3)) FX.shake(geo().colW * HIT133.shake, HIT133.shakeT); }
+else if (quake === 2) FX.shake(geo().colW * 0.16, 0.3); else if (quake === 1) FX.shake(geo().colW * 0.06, 0.12);
 }
 function pullHint(t, from) {
 const p0 = proj(from[0], from[1]), b1 = body(t);
@@ -832,13 +856,13 @@ return (baseTexs[kind] = c);
 function drawBases() {
 const sx = W / LAYOUT.ref[0];
 for (let x = 0; x < BOARD.mine; x++) for (let y = 0; y < BOARD.rows; y++) {
-const on = cellOf(x, y), u = on && s?.units.find((v) => v.uid === on.id), over = drag?.over && drag.over.x === x && drag.over.y === y, p = layPlace(x, y, W, H), o2 = u ? spread.get(u.uid) : null;
+const on = cellOf(x, y), u = on && s?.units.find((v) => v.uid === on.id), over = drag?.over && drag.over.x === x && drag.over.y === y, p = layPlace(x, y, W, H, band()), o2 = u ? spread.get(u.uid) : null;
 const w = 76 * sx * p.k, h = 28 * sx * p.k; g.globalAlpha = over ? 1 : on ? 0.85 : 0.35; g.drawImage(baseTex(x === BOARD.mine - 1 ? 'gold' : 'cyan'), p.x + (o2?.x ?? 0) - w / 2, p.y + (o2?.y ?? 0) - h / 2, w, h);
 }
-for (const u of s?.units ?? []) if (u.side === 'enemy') { const p = layPlace(u.x, u.y, W, H), o2 = spread.get(u.uid), w = 76 * sx * p.k, h = 28 * sx * p.k; g.globalAlpha = 0.6; g.drawImage(baseTex('red'), p.x + (o2?.x ?? 0) - w / 2, p.y + (o2?.y ?? 0) - h / 2, w, h); }
+for (const u of s?.units ?? []) if (u.side === 'enemy') { const p = layPlace(u.x, u.y, W, H, band()), o2 = spread.get(u.uid), w = 76 * sx * p.k, h = 28 * sx * p.k; g.globalAlpha = 0.6; g.drawImage(baseTex('red'), p.x + (o2?.x ?? 0) - w / 2, p.y + (o2?.y ?? 0) - h / 2, w, h); }
 g.globalAlpha = 1;
 if (drag?.moved) {
-const cs = cells.map((c) => (c.id === drag.id && drag.over ? { ...c, x: drag.over.x, y: drag.over.y } : c)), at = (c) => layPlace(c.x, c.y, W, H), pairs = [];
+const cs = cells.map((c) => (c.id === drag.id && drag.over ? { ...c, x: drag.over.x, y: drag.over.y } : c)), at = (c) => layPlace(c.x, c.y, W, H, band()), pairs = [];
 for (const a of cs) for (const b of cs) if (a.id < b.id) { const ga = FORM_HEROES[a.id]?.role === 'guard', gb = FORM_HEROES[b.id]?.role === 'guard'; if ((ga || gb) && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1) pairs.push([a, b]); else if (a.x === b.x && isRanged(a.id) && isRanged(b.id)) pairs.push([a, b]); }
 g.save(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,214,120,.95)'; g.setLineDash([8, 6]); g.lineDashOffset = -time * 40;
 for (const [a, b] of pairs) { const p = at(a), q = at(b); g.beginPath(); g.moveTo(p.x, p.y - 4); g.lineTo(q.x, q.y - 4); g.stroke(); }
@@ -946,7 +970,7 @@ const sx = W / LAYOUT.ref[0], sy = H / LAYOUT.ref[1]; g.drawImage(midTex, (LAYOU
 }
 function drawFore() {
 if (!fgTex) { const c = document.createElement('canvas'); c.width = 8; c.height = 128; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(6,8,14,0)'); gr.addColorStop(0.45, 'rgba(6,8,14,.45)'); gr.addColorStop(1, 'rgba(6,8,14,.45)'); x.fillStyle = gr; x.fillRect(0, 0, 8, 128); fgTex = c; }
-const sy = H / LAYOUT.ref[1]; g.drawImage(fgTex, -40, 630 * sy, W + 80, H - 630 * sy + 40);
+const sy = H / LAYOUT.ref[1], y0 = Math.max(630 * sy, (bandC?.bot ?? 0) + 6); g.drawImage(fgTex, -40, y0, W + 80, H - y0 + 40);
 }
 const retTex = {};
 function drawReticle() {
@@ -983,6 +1007,70 @@ if (!starTex) { const c = document.createElement('canvas'); c.width = c.height =
 for (const r of [0, Math.PI / 2]) { q.save(); q.rotate(r); q.beginPath(); q.moveTo(-30, 0); q.quadraticCurveTo(0, -3.5, 30, 0); q.quadraticCurveTo(0, 3.5, -30, 0); q.fill(); q.restore(); } q.fillStyle = '#fff'; q.beginPath(); q.arc(0, 0, 4, 0, TAU); q.fill(); starTex = c; }
 const r = 12 * sc * (1 + 0.15 * Math.sin(time * 18)); g.save(); g.globalAlpha = 0.9; g.globalCompositeOperation = 'lighter'; g.drawImage(starTex, x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2); g.restore();
 }
+const drawn = new Map(), figBox = new Map();
+function figOf(u, h) {
+const key = `${u.side}:${u.id}:${Math.round(h)}`; if (figBox.has(key)) return figBox.get(key);
+const S = Math.ceil(h * 2.4), c = document.createElement('canvas'); c.width = S; c.height = S; const G2 = c.getContext('2d'); paintTo(G2, u, S / 2, S * 0.8, h, { flip: u.facing < 0 });
+const d = G2.getImageData(0, 0, S, S).data, col = new Uint16Array(S); let l = S, t = S, r = -1, b = -1;
+for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (d[(y * S + x) * 4 + 3] > 40) { col[x]++; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
+let cl = l, cr = r; const th = (b - t) * 0.15; while (cl < cr && col[cl] < th) cl++; while (cr > cl && col[cr] < th) cr--;
+const out = r < 0 ? null : { l: l - S / 2, r: r - S / 2, t: t - S * 0.8, b: b - S * 0.8, cl: cl - S / 2, cr: cr - S / 2, S, d }; figBox.set(key, out); return out;
+}
+function figs(base = false) {
+const out = []; if (!s) return out;
+for (const u of s.units) { const d = drawn.get(u.uid); if (!u.alive || !d || d.t < time - 0.5) continue; const f = figOf(u, d.h); if (f) { const x = base ? d.bx : d.x, y = base ? d.by : d.y; out.push({ uid: u.uid, id: u.id, side: u.side, x, y, l: x + f.l, r: x + f.r, t: y + f.t, b: y + f.b, f }); } }
+return out;
+}
+function occl(base = true) {
+const L = figs(base), op = (a, x, y) => { const f = a.f, ix = Math.round(x - a.x + f.S / 2), iy = Math.round(y - a.y + f.S * 0.8); return ix >= 0 && iy >= 0 && ix < f.S && iy < f.S && f.d[(iy * f.S + ix) * 4 + 3] > 40; };
+let worst = { r: 0 };
+for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+const a = L[i], b = L[j], x0 = Math.ceil(Math.max(a.l, b.l)), x1 = Math.floor(Math.min(a.r, b.r)), y0 = Math.ceil(Math.max(a.t, b.t)), y1 = Math.floor(Math.min(a.b, b.b)); if (x1 < x0 || y1 < y0) continue;
+const need = Math.max(3, Math.round(Math.min(a.b - a.t, b.b - b.t) * 0.06)); let n = 0; for (let x = x0; x <= x1; x++) { let c = 0; for (let y = y0; y <= y1 && c < need; y++) if (op(a, x, y) && op(b, x, y)) c++; if (c >= need) n++; }
+const r = n / Math.min(a.r - a.l, b.r - b.l); if (r > worst.r) worst = { r: +r.toFixed(2), a: a.id, b: b.id, sa: a.side, sb: b.side };
+}
+return { worst, left: relayout.left, band: bandC, lay: [...lay].map(([k, v]) => `${k}:${Math.round(v.x)},${Math.round(v.y)}`).join(' '), pos: L.map((u) => `${u.id}@${Math.round(u.x)},${Math.round(u.y)}`).join(' '), hs: L.map((u) => ({ id: u.id, side: u.side, r: +((u.b - u.t) / H * 100).toFixed(1) })) };
+}
+const kbs = new Map(), whites = new Map(), gone = new Map(); let slowT = 0;
+function kbAt(u) { const k = kbs.get(u.uid); if (!k) return 0; const t = time - k.t0; if (t < 0) return 0; if (t >= HIT133.kbOut + HIT133.kbBack) { kbs.delete(u.uid); return 0; } return t < HIT133.kbOut ? t / HIT133.kbOut : (1 - (t - HIT133.kbOut) / HIT133.kbBack) ** 2; }
+const kbDx = (u) => { const k = kbs.get(u.uid); return k ? k.dir * k.amp * kbAt(u) : 0; };
+const kbSq = (u) => (kbs.has(u.uid) && !FX.low() ? 1 - (1 - HIT133.squash) * kbAt(u) : 1);
+function whiteOver(u, x, y, h) { const w = whites.get(u.uid); if (w == null) return; if (time >= w) { whites.delete(u.uid); return; } shade(g, u, x, y, h, '#FFFFFF', HIT133.whiteA); }
+function shatter(t, away) {
+const d = drawn.get(t.uid); if (!d) return; const K = KILL133, h = d.h, sc = W / LAYOUT.ref[0], w2 = Math.ceil(h * 1.6), h2 = Math.ceil(h * 1.3), c = document.createElement('canvas'); c.width = w2; c.height = h2;
+paintTo(c.getContext('2d'), t, w2 / 2, h2 * 0.95, h, { flip: t.facing < 0 });
+const cw = w2 / K.cols, ch = h2 / K.rows, x0 = d.x - w2 / 2, y0 = d.y - h2 * 0.95, cy0 = d.y - h * 0.5, pcs = [];
+for (let i = 0; i < K.cols; i++) for (let j = 0; j < K.rows; j++) { const cx = x0 + (i + 0.5) * cw, cy = y0 + (j + 0.5) * ch, an = Math.atan2(cy - cy0, cx - d.x), sp = K.speed * sc * (0.5 + Math.random()); pcs.push({ sx: i * cw, sy: j * ch, x: cx, y: cy, vx: Math.cos(an) * sp + away * sp * 0.6, vy: Math.sin(an) * sp - sp * 0.45, vr: (Math.random() * 2 - 1) * K.spin }); }
+FX.raw({ kind: 'draw', max: K.life, fn: (g2, k) => { const tt = k * K.life; g2.save(); g2.globalCompositeOperation = 'source-over'; g2.globalAlpha = 1 - k * k; for (const q of pcs) { g2.save(); g2.translate(q.x + q.vx * tt, q.y + q.vy * tt + 0.5 * K.grav * sc * tt * tt); g2.rotate(q.vr * tt); g2.drawImage(c, q.sx, q.sy, cw, ch, -cw / 2, -ch / 2, cw, ch); g2.restore(); } g2.restore(); } });
+FX.sparks(d.x, cy0, away, { n: FX.low() ? 4 : K.dust, color: FORM_ENEMIES[t.id]?.color ?? '220,210,240', speed: 200 * sc, life: 0.5 });
+}
+let vc = null;
+const camOK = () => fixedView() && phase === 'fight' && tier <= CAM.maxTier && !FX.low() && !reduced;
+function camFocus(u, ts, ult = false) {
+if (!u || !camOK()) return;
+const a = body(u), bs = ts.filter((t) => t && t !== u).map(body), mx = bs.length ? (a.x + bs.reduce((v, b) => v + b.x, 0) / bs.length) / 2 : a.x, my = bs.length ? (a.y + bs.reduce((v, b) => v + b.y, 0) / bs.length) / 2 : a.y;
+const tx = Math.max(W * 0.3, Math.min(W * 0.7, mx)), ty = Math.max(H * 0.3, Math.min(H * 0.7, my)), ids = new Set([u.uid, ...ts.filter(Boolean).map((t) => t.uid)]);
+if (vc) Object.assign(vc, { tx, ty, k: ult ? CAM.ult : CAM.k, act: s.act?.id ?? null, ids, out: false }); else vc = { x: tx, y: ty, tx, ty, k: ult ? CAM.ult : CAM.k, p: 0, act: s.act?.id ?? null, ids, out: false };
+}
+function camTick(dt) {
+if (!vc) return;
+if (!camOK() || SH.domain() || (s?.turn && (s.act?.id ?? null) !== vc.act)) vc.out = true;
+vc.p = vc.out ? vc.p - dt / CAM.out : Math.min(1, vc.p + dt / CAM.in); if (vc.p <= 0) { vc = null; return; }
+const f = Math.min(1, dt * CAM.follow); vc.x += (vc.tx - vc.x) * f; vc.y += (vc.ty - vc.y) * f;
+}
+const camE = () => (vc ? vc.p * vc.p * (3 - 2 * vc.p) : 0);
+function camApply(G) { if (!vc) return false; const e = camE(), k = 1 + (vc.k - 1) * e, px = (W / 2 - vc.x) * CAM.pan * e, py = (H / 2 - vc.y) * CAM.pan * e; G.translate(vc.x + px, vc.y + py); G.scale(k, k); G.translate(-vc.x, -vc.y); return true; }
+const gradeOn = () => fixedView() && !FX.low() && phase !== 'idle';
+let gscr = null;
+function paintGraded(u, x, y, h, o3) {
+const w2 = Math.ceil(h * 2.4), h2 = Math.ceil(h * 1.8); gscr ??= document.createElement('canvas');
+if (gscr.width < w2 * dpr || gscr.height < h2 * dpr) { gscr.width = Math.ceil(w2 * dpr); gscr.height = Math.ceil(h2 * dpr); }
+const c = gscr.getContext('2d'), fy = h2 * 0.9, Gd = BG_GRADE[opts.bg] ?? BG_GRADE.default; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, w2, h2);
+paintTo(c, u, w2 / 2, fy, h, o3);
+const gr = c.createLinearGradient(0, fy - h * (o3.scale ?? 1), 0, fy); gr.addColorStop(0, `rgba(${Gd.rim},${Gd.ra})`); gr.addColorStop(0.42, `rgba(${Gd.rim},0)`); gr.addColorStop(0.58, `rgba(${Gd.tint},0)`); gr.addColorStop(1, `rgba(${Gd.tint},${Gd.a})`);
+c.globalCompositeOperation = 'source-atop'; c.fillStyle = gr; c.fillRect(0, 0, w2, h2); c.globalCompositeOperation = 'source-over';
+g.drawImage(gscr, 0, 0, Math.ceil(w2 * dpr), Math.ceil(h2 * dpr), x - w2 / 2, y - fy, w2, h2);
+}
 function drawUnit(u, dt) {
 if ((frozen.get(u.uid) ?? 0) > time) dt = 0;
 const sk = phase === 'fight' && freeze <= 0 ? speed : 1;
@@ -996,21 +1084,24 @@ if (moving && cur === 'walk' && R.combat.stride) { const pp = proj(u.x, u.y), sc
 ua.update(dt * (cur === 'idle' ? Math.max(1, sk) : sk) * rate * SH.timeK());
 if (!u.alive && (ua.done() || (anim.get(u.uid)?.type === 'fly' && time - anim.get(u.uid).t0 > 0.6))) return;
 }
+if (gone.has(u.uid) && time >= gone.get(u.uid)) return;
 const a = anim.get(u.uid); if (!ua && !u.alive && !(a && (a.type === 'die' || a.type === 'fly' || a.type === 'down') && time - a.t0 < a.len)) return;
 const pp = posOf(u, phase === 'fight' && freeze <= 0 ? acc : 0), p = proj(pp.x, pp.y), off = offsetOf(u), h = heightOf(u, p.k);
 if (drag?.ghost && drag.fromBoard && u === drag.unit) off.alpha *= GHOST.alpha;
 if (SH.on && u.side === 'enemy' && u.alive && phase === 'fight' && !s.fixed) { const so = spreadOf(u, dt); p.x += so.x; p.y += so.y; }
 else if (fixedView()) { const so = layOf(u, dt); p.x += so.x; p.y += so.y; }
+const bx0 = p.x, by0 = p.y;
 const mv = u.alive && phase === 'fight' ? SH.offset(u) : null;
 if (mv) { p.x += mv.dx; p.y += mv.dy; off.alpha *= mv.alpha; off.lean += mv.lean ?? 0; }
-let x = p.x + off.dx, y = p.y + off.dy - (mv?.lift ?? 0);
+let x = p.x + off.dx + kbDx(u), y = p.y + off.dy - (mv?.lift ?? 0);
 if (u.id === 'runner' && u.side === 'enemy' && SHEET(u) && opts.show) y -= (FLOAT.lift + (reduced ? 0 : FLOAT.amp * Math.sin(time * TAU / FLOAT.period))) * (W / LAYOUT.ref[0]) * p.k;
 const sheet = SHEET(u) || CB.has(u);
 if (!ua && moving && !reduced && !sheet) { y -= Math.abs(Math.sin(time * 11 + u.x)) * h * 0.05; off.lean += u.facing * 0.05; }
 if (fixedView()) {
 const sc = (W / LAYOUT.ref[0]) * p.k, col = u.side === 'hero' ? '80,240,210' : '255,80,80', al = off.alpha * (u.alive ? 1 : 0.4);
-g.save(); g.globalAlpha = al; g.drawImage(shadowTex(), p.x - 28 * sc, p.y - 8 * sc, 56 * sc, 16 * sc);
-g.translate(p.x, p.y); g.scale(1, 0.34); g.strokeStyle = `rgba(${col},0.45)`; g.lineWidth = 2 / 0.34 * 0.6; g.beginPath(); g.arc(0, 0, 24 * sc, 0, TAU); g.stroke(); g.restore();
+{ const sw = h * GROUND_SHADOW.w * off.scale, sh2 = h * GROUND_SHADOW.h * off.scale, gx2 = x; g.save(); g.globalAlpha = al * GROUND_SHADOW.a / 0.55; g.drawImage(shadowTex(), gx2 - sw / 2, p.y + (off.dy > 0 ? off.dy : 0) - sh2 / 2, sw, sh2); g.restore(); }
+g.save(); g.globalAlpha = al;
+g.translate(p.x, p.y); g.scale(1, 0.34); g.strokeStyle = `rgba(${col},0.45)`; g.lineWidth = 2 / 0.34 * 0.6; g.beginPath(); g.arc(0, 0, h * 0.18, 0, TAU); g.stroke(); g.restore();
 if (s.turn && phase === 'fight' && u.alive && s.act && !s.act.lead) turnMarks(g, u, p.x, p.y, sc);
 } else {
 const sr = geo().colW * 0.4 * p.k * (u.side === 'enemy' ? Math.max(0.85, (ENEMY_H[u.id] ?? 0.62) * 1.25) : 1), col = u.side === 'hero' ? '80,240,210' : '255,80,80', al = off.alpha * (u.alive ? 1 : 0.4);
@@ -1022,14 +1113,16 @@ g.restore();
 const breathe = !reduced && (o.anim?.() ?? true) && !moving ? 1 + Math.sin(time * 2.4 + u.x + u.y * 1.7) * 0.012 : 1;
 const flip = (u.facing < 0) !== !!mv?.flip;
 if (sheet && moving) off.lean += u.facing * 0.07;
-const paint = (x2, y2, alphaK = 1, flash = off.flash) => {
+const paint = (x2, y2, alphaK = 1, flash = off.flash, main = false) => {
 if (!sheet && !ua && !side[`${u.side === 'hero' ? 'hero' : 'enemy'}-${u.id}`] && !(opts.show && SH.hasStill(u))) { token(u, x2, y2, h, off); return; }
-paintTo(g, u, x2, y2, h, { flip, lean: off.lean, alpha: off.alpha * alphaK, flash, scale: off.scale, breathe });
+const o3 = { flip, lean: off.lean, alpha: off.alpha * alphaK, flash, scale: off.scale, breathe };
+if (main && gradeOn()) paintGraded(u, x2, y2, h, o3); else paintTo(g, u, x2, y2, h, o3);
 };
 if (sheet && moving && !reduced) for (let i = 3; i >= 1; i--) { const q = posOf(u, -0.07 * i), pq = proj(q.x, q.y); paint(pq.x, pq.y, 0.26 * (1 - i / 4), 0); }
 { const ca = critAt.get(u.uid); if (ca && ca > time && u.alive) shade(g, u, x, y, h * off.scale, '#FF3B30', Math.min(1, (ca - time) / 0.24) * 0.85, 2.5); }
 if (a?.type === 'dash' && time - a.t0 < a.len + 0.15) for (let i = 3; i >= 1; i--) { const q = posOf(u, -0.06 * i * (a.charge ? 1 : 0.7)), pq = proj(q.x, q.y); g.save(); g.globalCompositeOperation = 'lighter'; paint(pq.x, pq.y, 0.22 * (1 - i / 4), 0); g.restore(); }
-paint(x, y);
+{ const sq = (mv?.sq ?? 1) * kbSq(u); if (sq !== 1) { g.save(); g.translate(x, y); g.scale(1 + (1 - sq) * 0.5, sq); g.translate(-x, -y); paint(x, y, 1, off.flash, true); g.restore(); } else paint(x, y, 1, off.flash, true); }
+whiteOver(u, x, y, h * off.scale); drawn.set(u.uid, { x, y, bx: bx0, by: by0, h: h * off.scale, t: time });
 if (opts.show && phase === 'fight' && u.side === 'enemy' && threatOf(u)) drawStar(x, y - h * (u.id === 'bomber' ? 0.45 : 0.6), (W / LAYOUT.ref[0]) * p.k);
 if (u.alive && u.shield && u.shield.until !== Infinity) { const b = { x, y: y - h * 0.48 }, pulse = 0.22 + 0.08 * Math.sin(time * 4); if (SH.on) { g.save(); g.globalCompositeOperation = 'source-over'; g.drawImage(bubble(), b.x - h * 0.45, b.y - h * 0.6, h * 0.9, h * 1.2); g.strokeStyle = `rgba(170,214,255,${0.45 + pulse})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse(b.x, b.y, h * 0.42, h * 0.56, 0, 0, TAU); g.stroke(); g.restore(); }
 else if (!FX.sprite(g, 'shield-hex', b.x, b.y, h * 1.15, h * 1.15, pulse)) { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(140,190,255,${pulse * 2})`; g.lineWidth = 2; g.beginPath(); g.ellipse(b.x, b.y, h * 0.42, h * 0.55, 0, 0, TAU); g.stroke(); g.restore(); } }
@@ -1103,6 +1196,7 @@ try { drawFrame(now); } catch (err) { if (frameErr++ < 3) console.error('formati
 function drawFrame(now) {
 if (drag) { if (phase !== 'deploy' || !root.isConnected || !root.getClientRects().length || root.querySelector('.ec97') || document.querySelector('#meta .mask:not([hidden])')) dragEnd(false); else ghostPaint(); }
 const dt = paused || coachHeld ? 0 : Math.min(0.05, (now - last) / 1000 || 0); last = now; time += dt;
+if (phase === 'fight' && fixedView() && time - bandT > 0.5) { bandT = time; const b0 = bandC; bandC = null; const b1 = band(); if (b1 && (!b0 || Math.abs(b0.bot - b1.bot) > 4 || Math.abs(b0.top - b1.top) > 4)) relayout(); }
 if (phase === 'fight' && !ended) {
 if (SH.busy()) {  }
 else if (freeze > 0) freeze -= dt;
@@ -1111,19 +1205,20 @@ else { acc += dt * speed * SH.timeK(); let n = 0; while (acc >= BOARD.dt && s.ph
 paintHud();
 if (endInfo && time >= endAt) finishNow();
 }
-SH.frame(dt * speed, dt);
-FX.update(dt);
+SH.frame(dt * speed, dt); camTick(dt);
+FX.update(dt * (time < slowT ? KILL133.slowK : 1), dt);
 for (let i = delayed.length - 1; i >= 0; i--) if (time >= delayed[i].at) { const f = delayed[i].fn; delayed.splice(i, 1); f(); }
 g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
 g.save(); FX.apply(g, W, H);
 if (SH.domain()) { SH.drawDomain(g, dt); FX.draw(g); g.restore(); SH.overlay(g); FX.drawNums(g); return; }
-SH.camera(g);
+if (!(fixedView() && camApply(g))) SH.camera(g);
 drawBg(); drawBoard(dt); if (fixedView()) drawMid();
 let grounded = false;
-const udt = FX.stopped() && phase === 'fight' ? 0 : dt;
+const udt = FX.stopped() && phase === 'fight' ? 0 : dt * (time < slowT ? KILL133.slowK : 1);
 if (s) {
-const list = s.units.slice().sort((a, b) => posOf(a, acc).y - posOf(b, acc).y || posOf(a, acc).x - posOf(b, acc).x), dm = SH.dim();
-if (dm > 0.01) { for (const u of list) if (!SH.focus(u)) drawUnit(u, udt); g.fillStyle = `rgba(6,8,16,${dm})`; g.fillRect(-40, -40, W + 80, H + 80); SH.ground(g); grounded = true; for (const u of list) if (SH.focus(u)) drawUnit(u, udt); }
+const fy = new Map(); for (const u of s.units) { const q = posOf(u, acc), pq = proj(q.x, q.y); fy.set(u, [pq.y + (fixedView() ? spread.get(u.uid)?.y ?? 0 : 0), q.x]); }
+const list = s.units.slice().sort((a, b) => fy.get(a)[0] - fy.get(b)[0] || fy.get(a)[1] - fy.get(b)[1]), ce = vc ? camE() * CAM.dim : 0, dm = Math.max(SH.dim(), ce), foc = (u) => SH.focus(u) || (ce > 0 && vc.ids.has(u.uid));
+if (dm > 0.01) { for (const u of list) if (!foc(u)) drawUnit(u, udt); g.fillStyle = `rgba(6,8,16,${dm})`; g.fillRect(-W, -H, W * 3, H * 3); SH.ground(g); grounded = true; for (const u of list) if (foc(u)) drawUnit(u, udt); }
 else { SH.ground(g); grounded = true; for (const u of list) drawUnit(u, udt); }
 }
 if (!grounded) SH.ground(g);
@@ -1142,12 +1237,13 @@ const heroes = s.units.filter((u) => u.side === 'hero');
 opts.onEnd?.({ won: s.phase === 'won', stars: s.stars ?? 0, time: Math.round(s.t), ...(s.turn ? { turns: Math.max(1, Math.ceil(s.t / s.len - 1e-6)), acts: s.actN } : {}), survivors: heroes.filter((u) => u.alive).length, total: heroes.length, skipped: skipping, stats: heroes.map((u) => { const t = s.tally?.[u.uid]; return { id: u.id, alive: u.alive, ...(t ? { dmg: t.dmg, heal: t.heal, taken: t.taken, shield: t.shield } : stats.get(u.uid) ?? { dmg: 0, heal: 0, taken: 0 }) }; }) });
 }
 function show(which) {
+bandC = null;
 root.classList.toggle('fm-dep', which === 'deploy');
 Q('.fm-deploy').hidden = which !== 'deploy'; Q('.fm-hud').hidden = which !== 'fight'; Q('.fm-bars').hidden = which !== 'fight'; Q('.fm-clock').hidden = which !== 'fight'; Q('.fm-log').hidden = which !== 'fight';
 Q('.fm-pre').hidden = which !== 'deploy' || !opts.presets; Q('[data-elemchip]').hidden = which !== 'deploy' || !ELEMENTS[opts.elem]; if (which !== 'deploy') root.querySelector('.ec97,.fm-rn')?.remove();
 Q('[data-back]').hidden = which !== 'deploy'; Q('[data-auto]').hidden = which !== 'fight'; Q('[data-speed]').hidden = which !== 'fight'; Q('[data-skip]').hidden = which !== 'fight' || !opts.canSkip; Q('[data-pause]').hidden = which !== 'fight' || !opts.onRetreat;
 }
-function reset() { CB.reset(); cxHold = -1; cxN = 0; cxSum = 0; cxWho = []; sealKey = ''; Q('.fm-seals').classList.remove('on'); Q('.fm-chainbar').classList.remove('on', 'bump'); stats.clear(); frozen.clear(); paused = false; coachHeld = false; pzHold = 0; Q('.fm-pz').hidden = true; SH.reset(); critAt.clear(); spread.clear(); cutSeen.clear(); ended = false; skipping = false; acc = 0; freeze = 0; endInfo = null; coached = false; anim.clear(); uas.clear(); flashAt.clear(); for (const k of Object.keys(fx)) fx[k].length = 0; FX.clear(); delayed.length = 0; logLines.length = 0; Q('.fm-log').querySelectorAll('p').forEach((p) => p.remove()); Q('.fm-banner').classList.remove('on', 'stay'); Q('.fm-word').classList.remove('on'); Q('.fm-ci').classList.remove('on', 'lite'); Q('.fm-lite').classList.remove('on'); hush(); }
+function reset() { vc = null; kbs.clear(); whites.clear(); gone.clear(); slowT = 0; CB.reset(); cxHold = -1; cxN = 0; cxSum = 0; cxWho = []; sealKey = ''; Q('.fm-seals').classList.remove('on'); Q('.fm-chainbar').classList.remove('on', 'bump'); stats.clear(); frozen.clear(); paused = false; coachHeld = false; pzHold = 0; Q('.fm-pz').hidden = true; SH.reset(); critAt.clear(); spread.clear(); cutSeen.clear(); ended = false; skipping = false; acc = 0; freeze = 0; endInfo = null; coached = false; anim.clear(); uas.clear(); flashAt.clear(); for (const k of Object.keys(fx)) fx[k].length = 0; FX.clear(); delayed.length = 0; logLines.length = 0; Q('.fm-log').querySelectorAll('p').forEach((p) => p.remove()); Q('.fm-banner').classList.remove('on', 'stay'); Q('.fm-word').classList.remove('on'); Q('.fm-ci').classList.remove('on', 'lite'); Q('.fm-lite').classList.remove('on'); hush(); }
 const decoded = new Set();
 let starting = false;
 const foesOf = (cs) => { const cfg = opts.setupOf(cs), t = new Set((cfg.waves ?? [cfg.enemies ?? []]).flat().map((c) => c[2])); if (t.has('boss')) t.add('walker'); return [...t]; };
@@ -1206,7 +1302,7 @@ return { body: (u) => body(u), fx: FX, vfx: vfxUrl, show: SH, spread, ready, ope
 restart: () => { if (phase !== 'fight') return false; paused = false; pzHold = 0; Q('.fm-pz').hidden = true; fight(); return true; }, retreat: () => { paused = false; pzHold = 0; ended = true; opts.onRetreat?.(); },
 pauseStats: () => { if (!s || phase !== 'fight') return null; const foes = s.units.filter((u) => u.side === 'enemy'), heroes = s.units.filter((u) => u.side === 'hero'), later = (s.waves ?? []).reduce((a, w) => a + (w?.length ?? 0), 0);
 return { kills: foes.filter((u) => !u.alive).length, foes: foes.length + later, alive: heroes.filter((u) => u.alive).length, total: heroes.length, left: timeLeft(s), wave: s.wave, waves: s.waveOf, ...(s.weekly ? { dmg: s.bossDmg ?? 0 } : {}) }; },
-hold: (on) => { coachHeld = !!on && phase === 'fight' && !ended; }, speed: () => tier, cellAt, proj };
+hold: (on) => { coachHeld = !!on && phase === 'fight' && !ended; }, speed: () => tier, cellAt, proj, cam: () => (vc ? { k: vc.k, p: +vc.p.toFixed(2) } : null), shake: () => FX.low(), figs: () => figs().map(({ f, ...u }) => u), occl, size: () => ({ W, H }) };
 }
 
 //# sourceURL=src/formation/view.js
