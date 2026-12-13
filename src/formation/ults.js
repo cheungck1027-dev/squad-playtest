@@ -3,12 +3,12 @@ import { drawCast, drawShot } from '@ns/src/ui/weapon-fx.js';
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const drawP = (c, max, fn, extra = {}) => c.FX.raw({ kind: 'draw', max, fn, ...extra });
-const spr = (c, g, name, x, y, w, h, a, rot = 0) => c.FX.sprite(g, name, x, y, w, h, a, rot);
+const spr = (c, g, name, x, y, w, h, a, rot = 0, flip = false) => c.FX.sprite(g, name, x, y, w, h, a, rot, flip);
 function impactFlash(c, x, y, r) { c.FX.flash(x, y, r, '255,246,220', 0.22); c.FX.push(x, y, 0.07, 0.3); }
 const centerOf = (c, list) => { if (!list.length) return null; const b = list.map((u) => c.body(u)); return { x: b.reduce((s, p) => s + p.x, 0) / b.length, y: b.reduce((s, p) => s + p.y, 0) / b.length }; };
 export const ULT_FX = {
 fan: {
-cast(c, u) { const b = c.body(u); c.FX.ring(b.x, b.y + b.h * 0.45, c.geo().colW * 1.6, '120,225,255', { max: 0.5, width: 5 }); drawP(c, 0.35, (g, k) => drawCast(g, LOOK.falcon, b.x, b.y, k * TAU, b.h * 0.55, k)); },
+cast(c, u) { const b = c.body(u); c.FX.ring(b.x, b.y + b.h * 0.45, c.geo().colW * 1.6, '120,225,255', { max: 0.5, width: 5 }); if (c.arcOk?.(u) !== false) drawP(c, 0.35, (g, k) => drawCast(g, LOOK.falcon, b.x, b.y, k * TAU, b.h * 0.55, k)); },
 impact(c, u, hits) {
 const m = c.tip(u), d = c.dir(u), reach = c.W * 0.62, s = c.geo().colW * 0.42;
 for (let i = 0; i < 9; i++) { const a = -0.55 + i / 8 * 1.1, delay = i * 0.03, ang = d > 0 ? a : Math.PI - a;
@@ -34,7 +34,7 @@ impact(c, u, hits) {
 const ctr = centerOf(c, hits) ?? c.body(u), w = c.W * 0.78, d = c.dir(u);
 drawP(c, 0.42, (g, k) => {
 const a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85;
-if (!spr(c, g, 'slash-teal', ctr.x, ctr.y, w, w, a, d > 0 ? 0.2 : Math.PI - 0.2)) {
+if (!spr(c, g, 'slash-teal', ctr.x, ctr.y, w, w, a, 0.2, d < 0)) {
 g.save(); g.translate(ctr.x, ctr.y); g.scale(d, 0.55); g.globalCompositeOperation = 'lighter';
 for (const [lw, col] of [[22, '60,230,200'], [9, '230,255,250']]) { g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = lw * (1 - k * 0.5); g.beginPath(); g.arc(-w * 0.15, 0, w * 0.45, -1.2 + k * 0.4, 1.1 + k * 0.4); g.stroke(); }
 g.restore();
@@ -128,11 +128,11 @@ cast(c, u) { const b = c.body(u); c.FX.darken(0.4, 0.35); c.FX.flash(b.x, b.y, b
 impact(c, u, hits, mates, e) {
 const n = e?.n ?? 0, me = c.body(u), rot = [0.55, -0.55, 0.05][n % 3];
 for (const t of hits) {
-const b = c.body(t), side = n === 1 ? -1 : 1, sx = b.x - side * c.geo().colW * 1.6, sy = b.y - b.h * (0.3 - n * 0.25), len = b.h * 1.5;
+const b = c.body(t), from = Math.sign(b.x - me.x) || c.dir(u) || 1, side = (n === 1 ? -1 : 1) * from, sx = b.x - side * c.geo().colW * 1.6,  sy = b.y - b.h * (0.3 - n * 0.25), len = b.h * 1.5;
 drawP(c, 0.28, (g, k) => { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const q = Math.min(1, k / 0.5), x = sx + (b.x - sx) * q, y = sy + (b.y - sy) * q; for (const [lw, col] of [[b.h * 0.22, '110,70,190'], [b.h * 0.07, '235,220,255']]) { const gr = g.createLinearGradient(sx, sy, x, y); gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(1, `rgba(${col},${0.7 * (1 - k)})`); g.strokeStyle = gr; g.lineWidth = lw; g.beginPath(); g.moveTo(sx, sy); g.lineTo(x, y); g.stroke(); } g.restore(); });
 drawP(c, 0.42, (g, k) => {
 const a = k < 0.2 ? 1 : (1 - k) / 0.8;
-if (spr(c, g, 'slash-violet', b.x, b.y, len, len, a, rot)) return;
+if (spr(c, g, 'slash-violet', b.x, b.y, len, len, a, rot, from < 0)) return;
 g.save(); g.translate(b.x, b.y); g.rotate(rot); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
 for (const [lw, col] of [[11, '140,90,230'], [4, '240,228,255']]) { g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = lw * (1 - k * 0.5); g.beginPath(); g.moveTo(-len / 2 * (0.4 + k * 0.6), 0); g.lineTo(len / 2 * (0.4 + k * 0.6), 0); g.stroke(); }
 g.restore();

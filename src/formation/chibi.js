@@ -19,16 +19,27 @@ if (imp.length === 1) return Array.from({ length: n }, (_, j) => imp[0] + (CHIBI
 return Array.from({ length: n }, (_, j) => { const p = (j * (imp.length - 1)) / (n - 1), i = Math.floor(p), r = p - i; return i + 1 < imp.length ? imp[i] + (imp[i + 1] - imp[i]) * r : imp[imp.length - 1]; });
 }
 const blobDefault = (u) => fetch(u).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
-const decodeDefault = async (b) => { if (!b) return null; try { return await createImageBitmap(b); } catch { return null; } };
-export function createChibi({ base = 'assets/chibi/', fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null), fetchBlob = blobDefault, decode = decodeDefault, now = () => performance.now() / 1000 } = {}) {
+const decodeDefault = async (b, size = null) => { if (!b) return null; try { if (size) { try { return await createImageBitmap(b, { resizeWidth: size.w, resizeHeight: size.h, resizeQuality: 'medium' }); } catch {  } } return await createImageBitmap(b); } catch { return null; } };
+export const CHIBI_HALF = 0.5;
+export function createChibi({ base = 'assets/chibi/', fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null), fetchBlob = blobDefault, decode = decodeDefault, half = () => false, now = () => performance.now() / 1000 } = {}) {
 const sheets = {}, missing = new Set(), states = new Map(), pend = {}, linger = new Map();
 const fpsOf = (M, A) => A.fps ?? M.fps ?? 12;
 const loopOf = (n, A) => A.loop ?? n === 'idle';
 const holdOf = (n, A) => A.hold ?? (n === 'down' || n === 'win');
 function ensure(A) {
 if (A.im) return Promise.resolve(A.im); if (A.busy) return A.busy; A.gone = false;
-A.busy = Promise.resolve(A.blob ??= fetchBlob(A.url)).then((b) => { A.blob = b; return b ? decode(b) : null; }).then((im) => { A.busy = null; if (A.gone) { im?.close?.(); A.gone = false; return null; } A.im = im; return im; });
+const hf = !!half();
+A.busy = Promise.resolve(A.blob ??= fetchBlob(A.url)).then((b) => { A.blob = b; return b ? decode(b, hf ? sizeOf(A, CHIBI_HALF) : null) : null; }).then((im) => { A.busy = null; if (A.gone) { im?.close?.(); A.gone = false; return null; } A.im = im; A.sc = scOf(A, im); return im; });
 return A.busy;
+}
+const fullOf = (A) => ({ w: A.cols * A.frame[0], h: Math.ceil(A.frames / A.cols) * A.frame[1] });
+const sizeOf = (A, k) => { const F = fullOf(A); return { w: Math.max(1, Math.round(F.w * k)), h: Math.max(1, Math.round(F.h * k)) }; };
+const scOf = (A, im) => { const F = fullOf(A), w = im?.width; return w > 0 && w < F.w * 0.9 ? w / F.w : 1; };
+function rehalve() {
+const jobs = [];
+for (const M of Object.values(sheets)) for (const n of acts(M)) { const A = M.actions[n]; if (!A.im || (A.sc ?? 1) < 0.9 || !A.blob || A.busy) continue;
+jobs.push(Promise.resolve(A.blob).then((b) => (b ? decode(b, sizeOf(A, CHIBI_HALF)) : null)).then((im) => { if (!im) return; if (!A.im) { im.close?.(); return; } const old = A.im; A.im = im; A.sc = scOf(A, im); old.close?.(); })); }
+return Promise.all(jobs);
 }
 const acts = (M) => CHIBI_ACTIONS.filter((n) => M.actions[n]);
 function drop(A) { if (A.busy) A.gone = true; if (A.im) { A.im.close?.(); A.im = null; } }
@@ -90,16 +101,16 @@ const M = sheets[u.id], a = first ? null : stOf(u);
 let A = a ? M.actions[a.name] : M.actions.idle, i = a ? Math.floor(a.f) : 0;
 if (!A.im) { A = M.actions.idle; i = 0; }
 i = Math.max(0, Math.min(A.frames - 1, i));
-const [fw, fh] = A.frame, k = (h * scale) / M.figH, sx = (i % A.cols) * fw, sy = Math.floor(i / A.cols) * fh, dx = -A.anchor[0] * k, dy = -A.anchor[1] * k;
+const [fw, fh] = A.frame, k = (h * scale) / M.figH, c = A.sc ?? 1, sx = (i % A.cols) * fw * c, sy = Math.floor(i / A.cols) * fh * c, dx = -A.anchor[0] * k, dy = -A.anchor[1] * k;
 const im = tint ? tint(A.im) : A.im;
 G.save(); G.translate(x, y); if (lean) G.rotate(lean); if (breathe !== 1) G.scale(1, breathe); if (flip !== (M.faces === 'left')) G.scale(-1, 1); G.globalAlpha = alpha;
-G.drawImage(im, sx, sy, fw, fh, dx, dy, fw * k, fh * k);
-if (flash > 0.05) { G.globalCompositeOperation = 'lighter'; G.globalAlpha = alpha * flash * 0.6; G.drawImage(im, sx, sy, fw, fh, dx, dy, fw * k, fh * k); }
+G.drawImage(im, sx, sy, fw * c, fh * c, dx, dy, fw * k, fh * k);
+if (flash > 0.05) { G.globalCompositeOperation = 'lighter'; G.globalAlpha = alpha * flash * 0.6; G.drawImage(im, sx, sy, fw * c, fh * c, dx, dy, fw * k, fh * k); }
 G.restore(); return true;
 }
 function memory() { let b = 0; const o = {}, seen = new Set(); for (const [id, M] of Object.entries(sheets)) for (const n of acts(M)) { const im = M.actions[n].im; if (im && !seen.has(im)) { seen.add(im); const x = im.width * im.height * 4; b += x; o[`${id}/${n}`] = Math.round(x / 104857.6) / 10; } } return { mb: Math.round(b / 104857.6) / 10, list: o }; }
 return {
-load, release, releaseAll: () => release([]), has, sheets, missing, play, hit, update, draw, memory,
+load, release, releaseAll: () => release([]), has, sheets, missing, play, hit, update, draw, memory, rehalve,
 reset() { states.clear(); },
 current: (u) => (has(u) ? stOf(u).name : null),
 frame: (u) => (has(u) ? { name: stOf(u).name, f: stOf(u).f, k: stOf(u).k } : null),

@@ -3,6 +3,7 @@ export const FLASH_A = 0.35, FLASH_BIG = 0.06;
 import { NUM133 } from '@ns/src/formation/feel.js';
 const T_ADV = '克制', T_CRIT = '暴擊';
 export const NUM_MERGE = { merge: 0.15, kinds: ['dmg', 'hurt'], push: 3 };
+export const NUM_STACK = { line: 1.08, gapX: 18, tries: 8, pad: 2, box: 0.8, faded: 0.3, steps: 8 }  ;
 export const NUM = { gap: 0.055, dx: 26, dy: 22, life: 0.52, fade: 0.14, rise: 34, size: 18, crit: 28, pop: 1.45, popT: 0.095, cap: 12 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 export function createFx(o = {}) {
@@ -45,10 +46,10 @@ function free() { let s = null; for (const q of nums) { if (!q.on) { s = q; brea
 function put(x, y, text, kind, el, key, ec, wait = 0) { const s = free(); Object.assign(s, { on: true, seq: ++numSeq, sum: null, val: 0, mark: '', x, y, text, kind, label: '', life: -wait, el, key, born: numClock + wait, ec, total: false, mergeAt: null }); return s; }
 function number(x, y, text, { kind = 'dmg', key = null, label = '', delay = 0, el = 0, sum = null, add = 0, mark = '', last = false, ec = null } = {}) {
 if (sum && o.big?.()) {
-const K = o.numK?.() ?? 1; let st = sums.get(sum); if (!st) sums.set(sum, st = { tot: 0, crit: false, n: 0, x, y, kind });
+const K = o.numK?.() ?? 1; let st = sums.get(sum); if (!st) { sums.set(sum, st = { tot: 0, crit: false, n: 0, x, y, kind }); const probe = { x, y, text: String(add), kind, life: 0, key }; numStack(probe); st.y = probe.y; }
 st.tot += add; if (kind === 'crit') st.crit = true; if (kind === 'shield' && st.kind !== 'shield') {  } else if (kind !== 'crit') st.kind = kind;
-const q = put(st.x + (st.n % 2 ? 14 : -14) * K, st.y - st.n * NUM133.dy * K, String(add), kind, el, key, ec); q.sum = sum; st.n++;
-if (last) { for (const p of nums) if (p.on && p.sum === sum) p.mergeAt = numClock; const t = put(st.x, st.y - (st.n - 1) * NUM133.dy * K * 0.5, String(st.tot), st.crit ? 'crit' : st.kind, el, null, ec, NUM133.merge); t.total = true; sums.delete(sum); }
+const q = put(st.x, st.y - st.n * NUM133.dy * K, String(add), kind, el, key, ec); numStack(q); q.sum = sum; st.n++;
+if (last) { for (const p of nums) if (p.on && p.sum === sum) p.mergeAt = numClock; const t = put(st.x, st.y - (st.n - 1) * NUM133.dy * K * 0.5, String(st.tot), st.crit ? 'crit' : st.kind, el, null, ec, NUM133.merge); t.total = true; numStack(t, sum); sums.delete(sum); }
 return;
 }
 if (sum) {
@@ -59,12 +60,40 @@ let n = 0, wait = delay;
 if (key && !wait && !sum && NUM_MERGE.kinds.includes(kind) && /^\d+$/.test(text)) for (const q of nums) if (q.on && !q.sum && q.life > 0 && q.key === key && q.kind === kind && q.el === el && numClock + wait - q.born <= NUM_MERGE.merge && /^\d+$/.test(q.text)) { q.text = String(Number(q.text) + Number(text)); q.born = numClock + wait; if (q.life > 0.06) q.life = 0.06; return; }
 if (key) { const st = stacks.get(key); if (st && st.t > 0) { n = st.n + 1; wait = Math.max(wait, st.next); } stacks.set(key, { n, t: wait + 0.35, next: wait + NUM.gap }); }
 let s = null; for (const q of nums) { if (!q.on) { s = q; break; } if (!s || q.seq < s.seq) s = q; }
-s.ec = ec; s.total = false; s.mergeAt = null; s.on = true; s.seq = ++numSeq; s.sum = sum; s.val = add; s.mark = mark; s.x = x + (n ? rnd(-NUM.dx, NUM.dx) : 0); s.y = y - (n % 6) * NUM.dy; s.text = text; s.kind = kind; s.label = label; s.life = -wait; s.el = el; s.key = key; s.born = numClock + wait;
-for (let i = 0; i < NUM_MERGE.push && numHit(s); i++) s.y -= NUM.dy;
+s.ec = ec; s.total = false; s.mergeAt = null; s.on = true; s.seq = ++numSeq; s.sum = sum; s.val = add; s.mark = mark; s.x = x + (n && !o.big?.() ? rnd(-NUM.dx, NUM.dx) : 0); s.y = y - (n % 6) * (o.big?.() ? numLine() : NUM.dy); s.text = text; s.kind = kind; s.label = label; s.life = -wait; s.el = el; s.key = key; s.born = numClock + wait;
+if (o.big?.()) numStack(s);
+else for (let i = 0; i < NUM_MERGE.push && numHit(s); i++) s.y -= NUM.dy;
 }
-const numW = (q) => q.text.length * (o.big?.() ? (q.kind === 'crit' ? NUM133.crit : NUM133.size) * (o.numK?.() ?? 1) : q.kind === 'crit' ? NUM.crit : NUM.size) * 0.62;
-const numY = (q) => q.y - (q.life > 0 ? (1 - (1 - q.life / NUM.life) ** 2) * NUM.rise : 0);
-function numHit(s) { const ys = numY(s); for (const q of nums) { if (q === s || !q.on || (q.key != null && q.key === s.key)) continue; if (Math.abs(q.x - s.x) < (numW(q) + numW(s)) / 2 && Math.abs(numY(q) - ys) < NUM.size * 0.95) return true; } return false; }
+const numW = (q) => q.text.length * (o.big?.() ? numH(q) : q.kind === 'crit' ? NUM.crit : NUM.size) * 0.62;
+const numY = (q) => q.y - (q.life > 0 ? (1 - (1 - Math.min(1, q.life / NUM.life)) ** 2) * NUM.rise * (o.big?.() ? o.numK?.() ?? 1 : 1) : 0);
+const numH = (q) => (q.kind === 'crit' ? NUM133.crit : q.kind === 'ult' ? NUM133.ult : ['heal', 'shield', 'energy'].includes(q.kind) ? NUM133.heal : NUM133.size) * (q.total ? NUM133.total : 1) * (o.numK?.() ?? 1);
+const numYat = (q, dt = 0) => { const t = q.life + dt, life = q.total ? NUM.life * 1.6 : NUM.life; return q.y - (t > 0 ? (1 - (1 - Math.min(1, t / life)) ** 2) * NUM.rise * (o.numK?.() ?? 1) : 0); };
+function numStack(s, own = null) {
+const K = o.numK?.() ?? 1, pad = NUM_STACK.pad * K, wait = Math.max(0, -s.life), hs = numH(s) * NUM_STACK.box, lifeOf = (q) => (q.total ? NUM.life * 1.6 : NUM.life), Ls = lifeOf(s);
+const up = (t) => (1 - (1 - Math.min(1, t / Ls)) ** 2) * NUM.rise * K;
+const floor = (o.numTop?.() ?? -1e9) + hs + pad; if (s.y < floor) s.y = floor;
+const y0 = s.y;
+const pass = (dir) => {
+for (let i = 0; i < NUM_STACK.tries; i++) {
+let lim = null;
+for (const q of nums) {
+if (q === s || !q.on || (own && q.sum === own)) continue; if (Math.abs(q.x - s.x) >= (numW(q) + numW(s)) / 2 + NUM_STACK.gapX * K) continue;
+const rem = lifeOf(q) - NUM.fade * NUM_STACK.faded - (q.life + wait); if (rem <= 0) continue;
+const T = Math.min(rem, Ls), hq = numH(q) * NUM_STACK.box; let hit = false, need = dir < 0 ? Infinity : -Infinity;
+for (let k = 0; k <= NUM_STACK.steps; k++) { const t = T * k / NUM_STACK.steps, yq = numYat(q, wait + t), ys = s.y - up(t); if (ys - hs < yq + pad && yq - hq - pad < ys) hit = true; need = dir < 0 ? Math.min(need, yq - hq + up(t) - pad) : Math.max(need, yq + up(t) + hs + pad); }
+if (hit) lim = lim === null ? need : dir < 0 ? Math.min(lim, need) : Math.max(lim, need);
+}
+if (lim === null) return true;
+if (dir < 0 && lim - 0.5 < floor) return false;
+s.y = lim + 0.5 * dir;
+}
+return false;
+};
+if (!pass(-1)) { s.y = Math.max(y0, floor); if (!pass(1)) {  } }
+}
+const numLine = () => NUM133.size * (o.numK?.() ?? 1) * NUM_STACK.line;
+function numHit(s, all = false) { const ys = numY(s), lh = all ? numLine() * 0.98 : NUM.size * 0.95; for (const q of nums) { if (q === s || !q.on || (!all && q.key != null && q.key === s.key)) continue; if (Math.abs(q.x - s.x) < (numW(q) + numW(s)) / 2 + (all ? NUM_STACK.gapX * (o.numK?.() ?? 1) : 0) && Math.abs(numY(q) - ys) < lh) return true; } return false; }
+const numBoxes = () => nums.filter((q) => q.on && q.life >= 0).map((q) => { const w = numW(q), h = o.big?.() ? numH(q) : NUM.size, y = o.big?.() ? numYat(q) : numY(q); return { l: q.x - w / 2, r: q.x + w / 2, t: y - h * NUM_STACK.box, b: y, key: q.key, text: q.text, kind: q.kind, part: !!q.sum && !q.total, total: !!q.total, merging: q.mergeAt != null, alpha: (() => { const life = q.total ? NUM.life * 1.6 : NUM.life; return +Math.max(0, Math.min(1, (life - q.life) / NUM.fade)).toFixed(2); })() }; });
 function shake(pow, dur) { if (o.shake && !o.shake()) return; if (pow >= shakePow * (shakeT / (shakeDur || 1))) { shakePow = pow; shakeDur = dur; shakeT = dur; } }
 function hitStop(sec) { stopT = Math.max(stopT, sec); }
 function push(x, y, k = 0.07, dur = 0.3) { if (o.shake && !o.shake()) k *= 0.5; cam = { x, y, k, t: 0, dur }; }
@@ -149,12 +178,12 @@ if (n.el > 0 && t < 0.42) { const w = g.measureText(n.text).width, f3 = Math.rou
 g.restore();
 }
 function drawDim(g, W, H) { if (!dim) return; const p = dim.t / dim.dur, a = dim.a * (p < 0.2 ? p / 0.2 : p > 0.7 ? (1 - p) / 0.3 : 1); g.fillStyle = `rgba(8,4,16,${a})`; g.fillRect(0, 0, W, H); }
-function sprite(g, name, x, y, w, h, alpha = 1, rot = 0) {
+function sprite(g, name, x, y, w, h, alpha = 1, rot = 0, flip = false) {
 const im = sprites[name]; if (!im) return false;
-g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(alpha, 0.72) * lightK; if (inDraw) covAcc += Math.abs(w * h) * Math.min(alpha, 0.72); g.translate(x, y); g.rotate(rot);  g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); return true;
+g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(alpha, 0.72) * lightK; if (inDraw) covAcc += Math.abs(w * h) * Math.min(alpha, 0.72); g.translate(x, y); if (flip) g.scale(-1, 1); g.rotate(rot);  g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); return true;
 }
 function clear() { parts.length = 0; for (const n of nums) n.on = false; stacks.clear(); shakeT = 0; stopT = 0; cam = null; dim = null; }
-return { sparks, stars, slashHit, explode, ring, flash, rise, raw, number, shake, hitStop, push, darken, update, apply, draw, drawNums, drawDim, sprite, sprites, clear,
+return { sparks, stars, slashHit, explode, ring, flash, rise, raw, number, shake, hitStop, push, darken, update, apply, draw, drawNums, numBoxes, drawDim, sprite, sprites, clear,
 stopped: () => stopT > 0, count: () => parts.length, cov: () => covLast, low, nums };
 }
 

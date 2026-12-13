@@ -34,26 +34,25 @@ export const FM128_CSS = `
 .fm-hud>.fm-chainbar b::after{right:auto;left:-9px;width:calc(100% + 18px);background:linear-gradient(90deg,rgba(201,168,106,0),#E8CB86 50%,rgba(201,168,106,0))}
 .fm-seals{position:absolute;left:0;right:0;bottom:calc(100% + 54px);display:flex;justify-content:center;gap:22px;pointer-events:none;opacity:0;transition:opacity .18s ease-out}
 .fm-seals.on{opacity:1;transition-duration:.12s}
-.fm:has(.fm-sb.live) .fm-seals.on{opacity:0;transition-duration:0s}
+.fm:has(.fm-uc.on) .fm-seals.on{opacity:0;transition-duration:0s}
 /* 2.78.0（任務書 129 乙）：回合數（頂部）＋行動順序列（左上，血條和首領血條之下，不遮人物、頭頂血條、大招頭像） */
 .fm:not(.fm-dep)>.fm-clock.turn{padding:0 14px 0 32px;gap:2px;align-items:baseline;line-height:40px}
 .fm-clock.turn b{font:700 16px/40px var(--fm-serif);letter-spacing:.04em}.fm-clock.turn small{font:700 12.5px/40px var(--fm-sans);color:#D9C9A4;letter-spacing:.02em}
 .fm-clock.turn.low b{color:#FF9C8A}
 .fm-order{position:absolute;left:10px;top:calc(var(--fmsat) + 106px);z-index:3;display:flex;align-items:center;gap:5px;pointer-events:none}
 .fm:has(.fm-wdmg:not([hidden]))>.fm-order{top:calc(var(--fmsat) + 136px)}
-.fm-order i{--rc:229,200,139;position:relative;display:block;width:30px;height:30px;border-radius:8px;background:#1C1824;box-shadow:inset 0 0 0 2px rgb(var(--rc)),0 0 0 1px rgba(14,10,8,.9),0 2px 6px rgba(8,4,16,.6)}
+.fm-order i{--rc:229,200,139;position:relative;display:block;width:34px;height:34px;border-radius:9px;background:#1C1824;box-shadow:inset 0 0 0 2px rgb(var(--rc)),0 0 0 1px rgba(14,10,8,.9),0 2px 6px rgba(8,4,16,.6)}
 .fm-order i.foe{--rc:224,96,90}
-.fm-order i img{position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:6px;object-fit:cover;object-position:50% 18%}
+.fm-order i img{position:absolute;left:2px;top:2px;width:30px;height:30px;border-radius:7px;object-fit:cover;object-position:50% 18%}
 .fm-order i.fig img{object-position:50% 22%;transform:scale(1.35);transform-origin:50% 20%}
-.fm-order i.now{width:36px;height:36px;border-radius:10px;box-shadow:inset 0 0 0 2.5px rgb(var(--rc)),0 0 0 1px rgba(14,10,8,.9),0 0 10px rgba(var(--rc),.75)}
-.fm-order i.now img{width:31px;height:31px;left:2.5px;top:2.5px;border-radius:8px}
+.fm-order i.now{--rc:255,214,120;width:42px;height:42px;border-radius:11px;box-shadow:inset 0 0 0 3px rgb(var(--rc)),0 0 0 1px rgba(14,10,8,.9),0 0 10px rgba(var(--rc),.75)}
+.fm-order i.now img{width:36px;height:36px;left:3px;top:3px;border-radius:8px}
 .fm-order i:not(:first-child){opacity:.92}
 .fm-order i>span{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
 .fm-order i.boss{--rc:255,72,60;box-shadow:inset 0 0 0 2.5px rgb(var(--rc)),0 0 0 1px rgba(14,10,8,.9),0 0 8px rgba(255,72,60,.8)}
 .fm-order i>b{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);z-index:1;padding:0 3px;border-radius:4px;font:800 12px/14px var(--fm-sans);letter-spacing:.02em;white-space:nowrap;color:#2A1A06;background:linear-gradient(#FFEBA8,#E0AC44);box-shadow:0 0 0 1px rgba(14,10,8,.9),0 1px 3px rgba(8,4,16,.6)}
 .fm-order i.boss>b{color:#FFF4EE;background:linear-gradient(#F0645A,#B8261E)}
 .fm-order i.ult,.fm-order i.boss{opacity:1}
-.fm:has(.fm-sb.live) .fm-coach.on,.fm:has(.fm-sb.live) .fm-finger.on{opacity:0;transition-duration:0s}
 .fm .fm-coach.on.wait,.fm .fm-finger.on.wait{opacity:0;transition-duration:0s}
 .fm-seals .sl{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:64px}
 .fm-seals .sl:not(:last-child)::after{content:"";position:absolute;left:calc(100% + 4px);top:22px;width:14px;height:8px;background:linear-gradient(90deg,rgba(241,217,160,.2),#F1D9A0);clip-path:polygon(0 35%,65% 35%,65% 0,100% 50%,65% 100%,65% 65%,0 65%)}
@@ -67,12 +66,8 @@ export const FM128_CSS = `
 .fm-seals .pic img{width:100%;height:100%;object-fit:cover;object-position:50% 14%;display:block}
 .fm-seals .sl.empty{opacity:.5}
 .fm-seals em{min-height:16px;font:700 12px/16px var(--fm-serif);font-style:normal;color:#FFF3D6;text-shadow:0 1px 2px #000}
-.fm-ci .fr{background:linear-gradient(135deg,#FFF3D0,#E2C07A 26%,#7E5E26 52%,#F2D79A 78%,#9C7A3C)}
-.fm-ci .fr::after{content:"";position:absolute;inset:0;clip-path:polygon(14% 0,100% 0,86% 100%,0 100%);background:linear-gradient(105deg,transparent 38%,rgba(255,244,214,.5) 47%,rgba(255,250,232,.75) 50%,rgba(255,244,214,.5) 53%,transparent 62%) -100% 0/240% 100% no-repeat;pointer-events:none}
-.fm-ci.on .fr::after{animation:fm128Band var(--d) ease-out forwards}
-@keyframes fm128Band{0%,25%{background-position:130% 0}70%,100%{background-position:-130% 0}}
-.fm .fm-sb small{font-size:12px}
 .fm .fm-coach em{font-size:12px}
+.fm .fm-coach{zoom:var(--fmz,1)}   /* 133B 丙 9：提示框同其他戰鬥介面一樣跟畫面放大（744 闊：字 13px → 約 21px） */
 `;
 export const DF128_CSS = `
 .df{--dfsat:calc(var(--df-sat) / var(--dfz,1));background:#1A1622}.df>canvas{background:#1A1622!important}   /* 入守線：畫布未畫第一格之前唔好露出淺色底（閃白） */
