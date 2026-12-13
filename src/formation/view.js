@@ -43,8 +43,7 @@ export const FORM_CSS = `
 .fm-top .fm-btn{width:44px;padding:0;border-radius:50%;font-size:13px}
 .fm-btn svg{width:20px;height:20px;stroke-width:1.5}
 .fm-btn.on{color:#FFF6D8;background:radial-gradient(circle at 32% 26%,rgba(255,250,220,.45),rgba(120,84,30,.68) 62%);box-shadow:inset 0 0 0 1.5px #F1DFB5,0 0 12px rgba(244,222,170,.75)}
-.fm-btn.pri{position:relative;overflow:hidden;color:#FBE7BC;font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(255,232,180,.16),rgba(255,232,180,0) 50%),linear-gradient(150deg,#2a2b33,#171b25);box-shadow:inset 0 0 0 1px #E7C78F,inset 0 0 0 3px rgba(231,199,143,.12),0 0 14px rgba(231,199,143,.3),0 3px 10px rgba(0,0,0,.45)}   /* 075：同大廳一樣嘅深色玻璃 + 金邊 + 金字，金色流光 */
-.fm-btn.pri::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,230,170,.32) 46%,rgba(255,244,214,.5) 50%,rgba(255,230,170,.32) 54%,transparent 70%);background-size:260% 100%;animation:fmFlow 3.2s ease-in-out infinite}
+.fm-btn.pri{position:relative;overflow:hidden;font-size:16px}   /* 075：同大廳一樣嘅深色玻璃 + 金邊 + 金字，金色流光 */
 @keyframes fmFlow{0%{background-position:130% 0}60%,100%{background-position:-130% 0}}
 .fm-btn[hidden],.fm [hidden]{display:none!important}
 .fm-deploy{position:absolute;left:0;right:0;bottom:0;padding:6px 10px calc(var(--fm-sab) + 8px);display:flex;flex-direction:column;gap:5px;background:linear-gradient(180deg,rgba(28,20,40,0),rgba(28,20,40,.82) 16%,rgba(28,20,40,.92))}
@@ -63,7 +62,7 @@ export const FORM_CSS = `
 .fm-badge{flex:none;height:24px;padding:0 10px;border:0;border-radius:99px;display:inline-flex;align-items:center;gap:4px;font:700 11px var(--fm-sans);color:#FFE9C4;background:rgba(24,18,36,.62);box-shadow:inset 0 0 0 1px rgba(226,196,140,.45);opacity:.4;pointer-events:auto}
 .fm-badge.on{opacity:1;color:#FFF3D0;box-shadow:inset 0 0 0 1.5px #F1D58E,0 0 10px rgba(241,213,142,.45)}
 .fm-badge b{font-weight:900;color:#FFD56A}
-.fm-btn.pearl{color:#3A2E1A;text-shadow:none;background:linear-gradient(180deg,#FFFDF6 0%,#F3E6C4 55%,#D9BE86 100%);box-shadow:0 0 18px rgba(240,214,150,.55),0 3px 10px rgba(0,0,0,.4)}   /* 085：設計系統：唯一主按鈕用珍珠白金 */
+   /* 085：設計系統：唯一主按鈕用珍珠白金 */
 .fm-bonus.none{color:rgba(255,246,222,.55)}
 .fm-bench{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px}
 .fm-bench button{position:relative;flex:none;width:min(11cqw,44px);border:0;padding:0;border-radius:12px;background:rgba(255,253,248,.12);box-shadow:inset 0 0 0 1.5px var(--fm-line);overflow:hidden;touch-action:none}
@@ -116,7 +115,7 @@ export const FORM_CSS = `
 @keyframes fmHunt{from{opacity:0;transform:scale(1.7)}to{opacity:1;transform:scale(1)}}
 @keyframes fmWord{0%{opacity:0;transform:scale(2.2)}16%{opacity:1;transform:scale(.94)}26%{transform:scale(1)}100%{opacity:1;transform:scale(1.04)}}
 .fm-log{position:absolute;right:6px;top:calc(var(--fm-sat) + 100px);width:min(46cqw,190px);display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none}
-.fm-log button{pointer-events:auto;height:26px;padding:0 10px;border:0;border-radius:99px;font:700 11px var(--fm-sans);color:#FFF6DE;background:rgba(24,18,36,.6);box-shadow:inset 0 0 0 1px rgba(226,196,140,.6)}
+.fm-log button{pointer-events:auto;height:26px;padding:0 10px;font:700 11px var(--fm-sans)}
 .fm-log p{margin:0;height:22px;max-width:100%;padding:0 8px;border-radius:8px;background:rgba(24,18,36,.55);font:700 11.5px/22px var(--fm-sans);color:#FFF1D8;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.65}
 .fm-log.hide p{display:none}.fm-log.hide button{opacity:.8}
 .fm-ci{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:6;overflow:hidden;--c1:255,240,200;--c2:120,90,160;--d:1s;background:rgba(8,4,16,.62)}
@@ -237,7 +236,7 @@ const FORM97_CSS = `
 .fm-rn .ac .fm-btn{height:44px}
 /* 113 A3：戰鬥中——五個爆發頭像之間 10px（頭像略收窄，兩邊仍留空）；「紀錄」鍵外觀 26 高照舊，命中範圍用透明 ::after 上下各擴 7px 到 40 */
 .fm-ults{gap:10px}.fm-av{width:min(16.6cqw,70px)}
-.fm-log button{position:relative}.fm-log button::after{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+.fm-log button{position:relative}
 /* 2.72.0（123・03）：佈陣下半改 K9 雕紋面板；隊員列改直立戰姬卡（K12）；標題副行空白時不佔位 */
 .fm-title small:empty{display:none}
 .fm-deploy{margin:0 6px;border-top:0;border-radius:12px 12px 0 0;background:linear-gradient(180deg,rgba(34,26,40,.94),rgba(18,14,22,.97));box-shadow:inset 0 0 0 1px #C9A765,inset 0 0 0 3px rgba(18,14,22,.9),inset 0 0 0 4px rgba(201,167,101,.55),0 -4px 14px rgba(0,0,0,.45);padding-top:10px}
@@ -253,7 +252,6 @@ const FORM97_CSS = `
 .fm-bench button.k12.on>img{opacity:.55}.fm-bench button.k12.on>small{opacity:1}
 .fm-bench button.k12 .ck{display:none}
 .fm-bench button.k12.on .ck{display:block;position:absolute;left:50%;top:30%;z-index:2;width:28px;height:16px;margin-left:-14px;border-left:4px solid #F3DFA6;border-bottom:4px solid #F3DFA6;transform:rotate(-45deg);filter:drop-shadow(0 1px 2px #000)}
-.fm-acts .fm-btn:not(.pri){background:linear-gradient(180deg,rgba(38,30,43,.95),rgba(20,15,24,.95));box-shadow:inset 0 0 0 1px #C9A765,0 2px 4px rgba(0,0,0,.4);color:#F3DFA6}
 /* 2.72.0（123・03 審批）：寬螢幕佈陣頁首（關名、編隊列、敵方屬性）同底部面板跟 U 比例放大（--fmz = stageN，和其他頁一樣）；戰場照 121 規則不放大，戰鬥中不受影響 */
 .fm.fm-dep{--fmsat:calc(var(--fm-sat) / var(--fmz,1));--fmsab:calc(var(--fm-sab) / var(--fmz,1))}
 .fm.fm-dep>:is(.fm-top,.fm-pre,.fm-pchip,.fm-deploy){zoom:var(--fmz,1)}

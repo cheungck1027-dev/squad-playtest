@@ -13,7 +13,7 @@ export const FM128_CSS = `
 .fm:not(.fm-dep)>.fm-chain{top:calc(var(--fmsat) + 86px)}
 .fm:not(.fm-dep)>.fm-wdmg{top:calc(var(--fmsat) + 96px)}.fm-wdmg small{font-size:12px}
 .fm:not(.fm-dep)>.fm-log{top:calc(var(--fmsat) + 104px);width:min(calc(46cqw / var(--fmz,1)),190px)}
-.fm .fm-log button{position:relative;isolation:isolate;height:44px;padding:0 12px;font-size:12px;background:none;box-shadow:none}.fm .fm-log button::before{content:"";position:absolute;left:0;right:0;top:6px;bottom:6px;z-index:-1;border-radius:99px;background:rgba(24,18,36,.6);box-shadow:inset 0 0 0 1px rgba(226,196,140,.6)}
+.fm .fm-log button{position:relative;isolation:isolate;height:44px;padding:0 12px;font-size:12px}
 .fm-log p{font-size:12px}
 .fm-hud{padding:4px 8px calc(var(--fmsab) + 8px);gap:8px}
 .fm-hud .fm-ults{padding-bottom:10px}
