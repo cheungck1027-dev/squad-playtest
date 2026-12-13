@@ -376,7 +376,6 @@ get on() { return on; }, has: (u) => !!(on && sheets[u.id]?.actions.idle.im), sh
 timeK() {  if (!sk || sk.short || V.fixed()) return 1; const e = skEnd(); return sk.t < e ? SHOW_TIME.slow : SHOW_TIME.slow + (1 - SHOW_TIME.slow) * clamp((sk.t - e) / SHOW_TIME.back); },
 dim() { if (!sk) return 0; const e = skEnd(); return (sk.short ? SHOW_TIME.dimShort : SHOW_TIME.dim) * clamp(sk.t / SHOW_TIME.dimIn) * (sk.t < e ? 1 : 1 - clamp((sk.t - e) / SHOW_TIME.back)); },
 focus: (u) => !!sk?.focus.has(u.uid),
-busy: () => false, tap: () => false,
 state: () => ({ skill: sk ? { t: sk.t, hitAt: sk.hitAt, short: !!sk.short, caster: sk.caster, id: sk.id, kind: sk.kind, hold: sk.hold > 0 } : null, ult: ul ? { t: ul.t, impacted: ul.impacted, back: ul.back, id: ul.u.id, hold: ul.hold > 0, fxOk: ul.fxOk, lite: !!ul.lite } : null,
 fx: { st: L.st, plays: L.plays.length, parts: L.count(), marks: L.marks.length, teles: L.teles.length, sheets: L.sheetsHeld() },
 move: sk?.go ? sk.go.phase : null, moves: moves.size, lunges: [...steps.values()].filter((l) => l.on && l.kind === 'lunge' && l.t >= l.d).map((l) => (l.hero ? 'h' : 'e')).join(''), ghosts: ghosts.filter((s) => s.on).length, cam: cam ? cam.t : null }),

@@ -160,6 +160,8 @@ export const FORM_CSS = `
 .fm-coach p{margin:0;word-break:break-all}
 .fm-coach.on{opacity:1}
 .fm-coach.mini{grid-template-columns:32px 1fr;gap:0 10px;padding:8px 12px;max-width:330px;font-size:13px;line-height:1.4}.fm-coach.mini .av{width:32px;height:32px}
+.fm-coach.mini.t1{padding:5px 9px;gap:0 8px}.fm-coach.mini.t2{font-size:12px;line-height:1.35}.fm-coach.mini.t3{grid-template-columns:1fr}.fm-coach.mini.t3 .av{display:none}   /* 2.79.9（139 甲2 再改）：矮畫面放唔落——先收內距、再收字（下限 12）、再唔夠就收頭像 */
+.fm .fm-chid{opacity:0;pointer-events:none;transition:opacity .15s}   /* 提示框出現期間，畀佢遮住嘅關卡牌、回合牌一齊淡出，唔好喺框底下透出嚟 */
 .fm-finger{position:absolute;z-index:9;width:48px;height:48px;margin:-40.8px 0 0 -12px;pointer-events:none;opacity:0;background:url("assets/v99/guide-finger.webp") center/contain no-repeat;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}   /* 102 甲4：和 coach99 同一隻金手指（指尖在圖的 25%／85%，指住目標上緣中間） */
 .fm-finger.on{opacity:1;animation:fmFinger .9s ease-in-out infinite}
 @keyframes fmFinger{0%,100%{translate:0 0}50%{translate:-4.2px 4.2px}}
@@ -267,21 +269,20 @@ const vfxUrl = {}, delayed = [];
 let cxHold = -1, cxN = 0, cxSum = 0, cxWho = [], sealKey = '';
 const frozen = new Map(), stats = new Map(), chainCrit = new Set();
 const later = (d, fn, tag = '') => { if (d <= 0) fn(); else delayed.push({ at: time + d, fn, tag }); };
-const C = { FX, arcOk: (u) => cbFx(u, 'arc', 1) > 0, get W() { return W; }, get H() { return H; }, geo: () => geo(), proj: (x, y) => proj(x, y), body: (u) => body(u), tip: (u) => tip(u), dir: (u) => u.facing || 1,
+const C = { FX, arcOk: (u) => cbFx(u, 'arc', 1) > 0, get W() { return W; }, get H() { return H; }, geo: () => geo(), proj: (x, y) => proj(x, y), body: (u) => body(u), foot: (u) => { const d = drawn.get(u.uid); return d && time - d.t < 0.2 ? { x: d.x, y: d.y } : null; }  , tip: (u) => tip(u), dir: (u) => u.facing || 1,
 foes: (u) => s.units.filter((x) => x.alive && x.side !== u.side), mates: (u) => s.units.filter((x) => x.alive && x.side === u.side) };
 const rigOn = () => (o.anim?.() ?? true) && !reduced;
 const rigOf = (id) => (rigOn() && rigs[id]?.anims?.walk ? rigs[id] : null);
-const SH = createShow({ root, FX, W: () => W, H: () => H, geo: () => geo(), unitH: () => geo().unit, heightOf: (u) => heightOf(u, 1), body: (u) => body(u), unitOf: (id) => unitOf(s, id),
-foes: (u) => s.units.filter((x) => x.alive && x.side !== u.side), stepOnce: () => { for (const e of step(s)) onEvent(e); }, applyHits: (e, quiet) => applyHits(e, quiet),
-push: (uid, dir, amp = 0.5) => anim.set(uid, { type: 'push', t0: time, len: 0.4, dir, amp, lean: 0.16 }), mates: (u) => s.units.filter((x) => x.alive && x.side === u.side), paint: (G, u, x, y, h) => paintTo(G, u, x, y, h, { flip: u.facing < 0 }), cutin: () => o.cutin?.() ?? true, shade: (G, u, x, y, h, color, alpha, spread) => shade(G, u, x, y, h, color, alpha, spread),
+const SH = createShow({ root, FX, W: () => W, H: () => H, geo: () => geo(), body: (u) => body(u), unitOf: (id) => unitOf(s, id),
+foes: (u) => s.units.filter((x) => x.alive && x.side !== u.side),
+push: (uid, dir, amp = 0.5) => anim.set(uid, { type: 'push', t0: time, len: 0.4, dir, amp, lean: 0.16 }), mates: (u) => s.units.filter((x) => x.alive && x.side === u.side), cutin: () => o.cutin?.() ?? true, shade: (G, u, x, y, h, color, alpha, spread) => shade(G, u, x, y, h, color, alpha, spread),
 proj: (x, y) => proj(x, y), tip: (u) => tip(u), ruleT: () => s?.t ?? 0, acc: () => acc, calm: () => !(o.shake?.() ?? !reduced), camFit: (k, ax, ay) => (fixedView() ? layCamFit(k, ax, ay, 0, 0, camB, band()?.edge) : null),
 snap: (cv2, u, h, color) => snap(cv2, u, h, color),
-units: () => s?.units ?? [],
-ultMode: () => o.ultMode?.() ?? (o.cutin?.() === false ? 'lite' : 'first'), freeze: (ids, sec) => { for (const id of ids) frozen.set(id, Math.max(frozen.get(id) ?? 0, time + sec / speed)); },
+freeze: (ids, sec) => { for (const id of ids) frozen.set(id, Math.max(frozen.get(id) ?? 0, time + sec / speed)); },
 plate: (u, name) => PL.show(u.uid, name, elColor(u)), actT: () => (s?.turn ? s.act?.el ?? 0 : s?.t ?? 0),
 fixed: () => fixedView(),
-portraitOf: (id) => o.portraitOf?.(id) ?? '', nameOf: (u) => nameOf(u), speed: () => speed, low: () => FX.low(), fxSpeed: () => Math.max(1, speed), sfx: (n) => opts.sfx?.(n, { tempo: Math.max(1, speed) }), duck: (on) => opts.duck?.(on) });
-root.addEventListener('pointerdown', (ev) => { if (ev.target.closest?.('.fm-top,.fm-pz')) return; if (UC.active()) { UC.skip(); freeze = 0; ciUntil = 0; for (const q of delayed) if (q.tag === 'cut') q.at = time; } else if (SH.busy()) SH.tap(); });
+speed: () => speed, low: () => FX.low(), sfx: (n) => opts.sfx?.(n, { tempo: Math.max(1, speed) }) });
+root.addEventListener('pointerdown', (ev) => { if (ev.target.closest?.('.fm-top,.fm-pz')) return; if (UC.active()) { UC.skip(); freeze = 0; ciUntil = 0; for (const q of delayed) if (q.tag === 'cut') q.at = time; } });
 const uaOf = (u) => { if (SHEET(u) || CB.has(u)) return null; const R = rigOf(u.id); if (!R) return null; let a = uas.get(u.uid); if (!a) { a = createUnitAnim(R); uas.set(u.uid, a); } return a; };
 const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 const CB = createChibi({ half: lowQ }), FG = createFpsGuard(AUTO_LOW), SHEET = (u) => !BATTLE_BODY.chibi && SH.has(u);
@@ -341,10 +342,11 @@ const heightOf = (u, k) => geo().unit * (u.side === 'enemy' ? ((opts.show ? ENEM
 let crowdK = 1;
 const nameOf = (u) => (u.side === 'hero' ? o.nameOf?.(u.id) ?? u.id : (u.cfg?.boss && opts.bossSkin?.name) || (FORM_ENEMIES[u.id]?.name ?? u.id));
 const coach = (text, at = 'deploy') => { if (at === 'deploy' && opts.show && phase !== 'fight') { const t = Q('.fm-hint'); t.textContent = text; t.classList.add('on'); return; }
-const c = Q('.fm-coach'); c.innerHTML = `<i class="av"></i><em>${T.coachTag}</em><p></p>`; c.querySelector('p').textContent = text; c.style.top = at === 'ult' ? 'auto' : `${Math.round((geo().top - 56 * uiZ()) / uiZ())}px`;  c.style.bottom = at === 'ult' ? ultCoachBottom() : 'auto';  c.classList.toggle('mini', at === 'ult'); c.classList.add('on');
+const c = Q('.fm-coach'); c.innerHTML = `<i class="av"></i><em>${T.coachTag}</em><p></p>`; c.querySelector('p').textContent = text; c.style.top = at === 'ult' ? 'auto' : `${Math.round((geo().top - 56 * uiZ()) / uiZ())}px`;  c.style.bottom = at === 'ult' ? ultCoachBottom() : 'auto';  c.classList.toggle('mini', at === 'ult'); if (at === 'ult') { const t = coachTopOut(c); if (t != null) { c.style.top = `${t}px`; c.style.bottom = 'auto'; } } else { c.classList.remove('t1', 't2', 't3'); c.style.left = ''; c.style.right = ''; } c.classList.add('on'); coachHide(at === 'ult');
 if (at === 'ult') { const n = ++coachN; later(COACH_SECS, () => { if (n === coachN) hush(); }); } };
 let coachN = 0;
-const hush = () => { coachN++; Q('.fm-coach').classList.remove('on'); Q('.fm-hint').classList.remove('on'); root.querySelector('.fm-finger')?.classList.remove('on'); };
+const COACH_GAP = 8;
+const hush = () => { coachN++; Q('.fm-coach').classList.remove('on'); coachHide(false); Q('.fm-hint').classList.remove('on'); root.querySelector('.fm-finger')?.classList.remove('on'); };
 const point = (el) => {
 let f = root.querySelector('.fm-finger'); if (!f) { f = document.createElement('div'); f.className = 'fm-finger'; root.append(f); }
 const r = root.getBoundingClientRect(), b = el.getBoundingClientRect(); f.style.left = `${b.left - r.left + b.width / 2}px`; f.style.top = `${b.top - r.top + 10}px`; f.classList.add('on');
@@ -596,6 +598,24 @@ el.querySelector('em').textContent = u && i < n ? nameOf(u) : '';
 });
 }
 function tryCast(uid) { if (phase === 'fight' && castUlt(s, uid, { manual: true })) { hush(); paintHud(); } }
+function coachTopOut(c) {
+const rr = root.getBoundingClientRect(), z = parseFloat(getComputedStyle(root).getPropertyValue('--fmz')) || 1, o = Q('.fm-order'), ob = o && !o.hidden ? o.getBoundingClientRect() : null, E = band()?.edge;
+c.classList.remove('t1', 't2', 't3'); c.style.left = ''; c.style.right = ''; let h = c.getBoundingClientRect().height;
+if (!rr.height || !h || !(ob?.height || E)) return null;
+const under = ob?.height ? ob.bottom - rr.top + 4 : null, free = camB ? camB.t : E ? E.t : 0, tag = 12 * z;
+if (under != null && free - under >= h + tag + 4) return Math.round((under + tag) / z);
+const pz = Q('[data-pause]'), pr = pz && !pz.hidden ? pz.getBoundingClientRect() : null;
+if (pr?.width) { if (pr.left + pr.width / 2 > rr.left + rr.width / 2) c.style.right = `${Math.ceil((rr.right - pr.left + COACH_GAP * z) / z)}px`; else c.style.left = `${Math.ceil((pr.right - rr.left + COACH_GAP * z) / z)}px`; }
+const sat = parseFloat(getComputedStyle(root).getPropertyValue('--fm-sat')) || 0, lim = (ob?.height ? ob.top - rr.top : E.t) - 4, min = sat + tag + 2;
+for (const k of ['', 't1', 't2', 't3']) { if (k) c.classList.add(k); h = c.getBoundingClientRect().height; if (lim - h >= min) break; }
+return Math.round(Math.max(min, lim - h) / z);
+}
+function coachHide(on) {
+for (const e of root.querySelectorAll('.fm-chid')) e.classList.remove('fm-chid');
+const c = Q('.fm-coach'); if (!on || !c.classList.contains('on')) return;
+const b = c.getBoundingClientRect(), z = parseFloat(getComputedStyle(root).getPropertyValue('--fmz')) || 1; if (!b.width) return;
+for (const e of [...root.children, ...(Q('.fm-top')?.children ?? [])]) { if (e === c || e.hidden || e.matches('canvas,.fm-top,.fm-order,[data-pause],.fm-finger,.fm-hint,.fm-banner,.fm-pz,.fm-load') || e.querySelector('canvas,[data-pause]')) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.height > 120 * z) continue; if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) e.classList.add('fm-chid'); }
+}
 function ultCoachBottom() {
 const r = root.getBoundingClientRect(), tops = [...root.querySelectorAll('.fm-av, [data-auto], [data-speed]')].map((a) => a.getBoundingClientRect().top).filter((v) => v > r.top + r.height / 2), z = parseFloat(getComputedStyle(root).getPropertyValue('--fmz')) || 1;
 return tops.length && r.height ? `${Math.round((r.bottom - Math.min(...tops)) / z + 40)}px` : 'calc(var(--fmsab, var(--fm-sab)) + 158px)';
@@ -612,10 +632,10 @@ function paintHud() {
 if (!s) return;
 { const w = banUp() || coachHit(); for (const el of [Q('.fm-coach'), Q('.fm-finger')]) if (el && el.classList.contains('wait') !== w) el.classList.toggle('wait', w); }
 {
-const C = s.chain, left = C ? C.until - s.t : 0, ready = phase === 'fight' && s.fixed && C && left > 0 && C.n < 3 && !SH.busy() && s.units.some((u) => u.side === 'hero' && u.alive && u.energy >= ENERGY.max), el = Q('.fm-chain');
+const C = s.chain, left = C ? C.until - s.t : 0, ready = phase === 'fight' && s.fixed && C && left > 0 && C.n < 3 && s.units.some((u) => u.side === 'hero' && u.alive && u.energy >= ENERGY.max), el = Q('.fm-chain');
 root.classList.toggle('fm-chainon', !!ready); el.classList.toggle('on', !!ready);
 if (ready) { el.querySelector('b').textContent = T.chain(C.n + 1); el.style.setProperty('--w', `${Math.max(0, left / FIXED.chainWin) * 100}%`); if (opts.coachChain && !s.autoUlt && !banUp()) { opts.coachChain = false; coach(T.coachChain, 'ult'); opts.onCoach?.('formchain'); } }
-if (opts.coachFocus && phase === 'fight' && s.fixed && s.t > 3 && !SH.busy() && !banUp() && !s.focus && s.units.filter((u) => u.alive && u.side === 'enemy').length >= 2) { opts.coachFocus = false; coach(T.coachFocus, 'ult'); opts.onCoach?.('formfocus'); }
+if (opts.coachFocus && phase === 'fight' && s.fixed && s.t > 3 && !banUp() && !s.focus && s.units.filter((u) => u.alive && u.side === 'enemy').length >= 2) { opts.coachFocus = false; coach(T.coachFocus, 'ult'); opts.onCoach?.('formfocus'); }
 }
 paintChain();
 if (opts.weekly) { const W = Q('.fm-wdmg'); W.hidden = phase !== 'fight'; W.firstChild.textContent = T.wdmg; W.lastChild.textContent = formatCount(s.bossDmg ?? 0); }
@@ -634,7 +654,7 @@ b.style.setProperty('--e', `${Math.round((u.energy / ENERGY.max) * 100)}%`); b.s
 b.classList.toggle('full', full && !s.autoUlt); b.classList.toggle('dead', !u.alive);
 if (full && !s.autoUlt && opts.coachUlt && !coached && !banUp()) { coached = true; coach(T.coachUlt, 'ult'); point(b); }
 }
-Q('[data-auto]').classList.toggle('on', !!s.autoUlt); Q('[data-speed]').textContent = T.speed(tier);
+{ const b = Q('[data-auto]'), on = !!s.autoUlt, tx = on ? T.autoOn : T.auto; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); if (b.textContent !== tx) b.textContent = tx; }  Q('[data-speed]').textContent = T.speed(tier);
 }
 const tip = (u, act = 'attack') => {
 const pp = posOf(u, acc), p = proj(pp.x, pp.y), h = heightOf(u, p.k), ua = uaOf(u), R = ua && rigOf(u.id), m = ua?.tip?.();
@@ -759,7 +779,7 @@ else if (HL && shot !== 'slash' && shot !== 'heal') { if (shot === 'shell') FX.e
 else if (shot === 'shell' || e.kind === 'blast' || e.kind === 'bombard') FX.explode(b.x, b.y + b.h * 0.2, geo().colW * 0.45, { n: 8 });
 else if (shot === 'slash' && SH.on && by?.side === 'hero') { const sz = capHit(b.h * 1.15, b.h) / 1.25, rot = 0.3 + Math.random() * 0.5 - 0.25; const sa = cbFx(by, 'slash'); if (sa > 0) FX.raw({ kind: 'draw', max: 0.2, fn: (g2, k) => { FX.sprite(g2, 'slash-teal', hx, b.y, sz * (1 + k * 0.25), sz * (1 + k * 0.25), (1 - k) * sa, rot, away < 0); } }); }
 else if (by?.side === 'enemy' && (shot === 'slash' || ['dash', 'heavy', 'smash', 'front'].includes(e.kind))) foeHit(b, hx, away, e.ult || FOE_HEAVY.includes(e.kind));
-else if (shot === 'slash' || ['dash', 'heavy', 'smash', 'front'].includes(e.kind)) FX.slashHit(hx, b.y, away, b.h * (e.ult ? 0.6 : 0.42), { big: e.ult || h.crit, ...(HL ? { color: HL.c2 } : {}) });
+else if (shot === 'slash' || ['dash', 'heavy', 'smash', 'front'].includes(e.kind)) { const big = !!(e.ult || h.crit), sz = capHit(b.h * (big ? 1.15 : 0.95), b.h) / 1.25, rot = 0.3 + Math.random() * 0.5 - 0.25, nm = big ? 'slash-violet' : 'slash-teal'; FX.raw({ kind: 'draw', max: big ? 0.26 : 0.2, fn: (g2, k) => { FX.sprite(g2, nm, hx, b.y, sz * (1 + k * 0.25), sz * (1 + k * 0.25), 1 - k, rot, away < 0); } }); FX.slashHit(hx, b.y, away, b.h * (e.ult ? 0.6 : 0.42), { big }); }
 else if (shot === 'beam' || e.kind === 'pierce') { FX.stars(b.x, b.y, { color: '200,170,255', r: 16 }); FX.sparks(b.x, b.y, away, { n: 6, color: '210,180,255' }); }
 else if (shot === 'heal') FX.stars(b.x, b.y, { color: '160,255,170' });
 else { FX.stars(b.x, b.y); if (h.crit) FX.sparks(b.x, b.y, away, { n: 6 }); }
@@ -768,7 +788,7 @@ if (h.crit && plain) { const melee = shot === 'slash', bx = melee ? hx : b.x, by
 if (e.kind !== 'burn' && (!e.chain || e.last)) stop = Math.max(stop, e.ult ? 0.12 : h.crit || (e.chain && chainCrit.has(`${e.id}:${h.id}`)) ? 0.06 : 0.03);  if (e.ult) quake = Math.max(quake, 2); else if (h.crit) quake = Math.max(quake, 1);
 if (fixedView() && e.kind !== 'burn') {
 const big = h.crit || h.killed || e.ult, sd = big ? HIT133.stopBig : HIT133.stop, ec = ELEMENTS[by?.el]?.color;
-frozen.set(h.id, Math.max(frozen.get(h.id) ?? 0, time + sd)); whites.set(h.id, time + HIT133.white);
+frozen.set(h.id, Math.max(frozen.get(h.id) ?? 0, time + sd)); if (time >= (whiteCd.get(h.id) ?? 0)) { whites.set(h.id, time + HIT133.white); whiteCd.set(h.id, time + HIT133.white + HIT133.whiteGap); whiteWall.set(h.id, performance.now() + HIT133.whiteMs); }
 if (!h.killed) kbs.set(h.id, { t0: time + sd, dir: away, amp: (big ? HIT133.kbBig : HIT133.kb) * W / LAYOUT.ref[0] });
 if (ec && !FX.low()) FX.sparks(b.x, b.y, away, { n: HIT133.sparks, color: rgbOf(ec), life: 0.3 });
 if (h.killed && t.side === 'enemy') { const dd = CB.has(t) ? KILL133.down / Math.max(1, tier) : 0; if (dd) CB.play(t, 'down', { dur: dd * speed }); gone.set(h.id, time + sd + dd); later(sd + dd, () => { shatter(t, away); CB.forget(t); });  if (!s.units.some((x) => x.alive && x.side === 'enemy')) slowT = time + sd + KILL133.slow; }
@@ -1038,11 +1058,11 @@ const r = n / Math.min(a.r - a.l, b.r - b.l); if (r > worst.r) worst = { r: +r.t
 }
 return { worst, left: relayout.left, band: bandC, lay: [...lay].map(([k, v]) => `${k}:${Math.round(v.x)},${Math.round(v.y)}`).join(' '), pos: L.map((u) => `${u.id}@${Math.round(u.x)},${Math.round(u.y)}`).join(' '), hs: L.map((u) => ({ id: u.id, side: u.side, r: +((u.b - u.t) / H * 100).toFixed(1) })) };
 }
-const kbs = new Map(), whites = new Map(), gone = new Map(); let slowT = 0;
+const kbs = new Map(), whites = new Map(), whiteCd = new Map(), whiteWall = new Map(), gone = new Map(); let slowT = 0;
 function kbAt(u) { const k = kbs.get(u.uid); if (!k) return 0; const t = time - k.t0; if (t < 0) return 0; if (t >= HIT133.kbOut + HIT133.kbBack) { kbs.delete(u.uid); return 0; } return t < HIT133.kbOut ? t / HIT133.kbOut : (1 - (t - HIT133.kbOut) / HIT133.kbBack) ** 2; }
 const kbDx = (u) => { const k = kbs.get(u.uid); return k ? k.dir * k.amp * kbAt(u) : 0; };
 const kbSq = (u) => (kbs.has(u.uid) && !FX.low() ? 1 - (1 - HIT133.squash) * kbAt(u) : 1);
-function whiteOver(u, x, y, h) { const w = whites.get(u.uid); if (w == null) return; if (time >= w) { whites.delete(u.uid); return; } shade(g, u, x, y, h, '#FFFFFF', HIT133.whiteA); }
+function whiteOn(u) { const w = whites.get(u.uid); if (w == null) return false; if (time >= w || performance.now() >= (whiteWall.get(u.uid) ?? Infinity)) { whites.delete(u.uid); return false; } return true; }
 function shatter(t, away) {
 const d = drawn.get(t.uid); if (!d) return; const K = KILL133, h = d.h, sc = W / LAYOUT.ref[0], w2 = Math.ceil(h * 1.6), h2 = Math.ceil(h * 1.3), c = document.createElement('canvas'); c.width = w2; c.height = h2;
 paintTo(c.getContext('2d'), t, w2 / 2, h2 * 0.95, h, { flip: t.facing < 0 });
@@ -1120,12 +1140,13 @@ if (!ua && moving && !reduced && !sheet) { y -= Math.abs(Math.sin(time * 11 + u.
 if (fixedView()) {
 const sc = (W / LAYOUT.ref[0]) * p.k, col = u.side === 'hero' ? '80,240,210' : '255,80,80', al = off.alpha * (u.alive ? 1 : 0.4);
 { const sw = h * GROUND_SHADOW.w * off.scale, sh2 = h * GROUND_SHADOW.h * off.scale, gx2 = x; g.save(); g.globalAlpha = al * GROUND_SHADOW.a / 0.55; g.drawImage(shadowTex(), gx2 - sw / 2, p.y + (off.dy > 0 ? off.dy : 0) - sh2 / 2, sw, sh2); g.restore(); }
+const fx0 = x, fy0 = p.y + (off.dy > 0 ? off.dy : 0);
 g.save(); g.globalAlpha = al;
-g.translate(p.x, p.y); g.scale(1, 0.34); g.strokeStyle = `rgba(${col},0.45)`; g.lineWidth = 2 / 0.34 * 0.6; g.beginPath(); g.arc(0, 0, h * 0.18, 0, TAU); g.stroke(); g.restore();
-if (s.turn && phase === 'fight' && u.alive && s.act && !s.act.lead) turnMarks(g, u, p.x, p.y, sc);
+g.translate(fx0, fy0); g.scale(1, 0.34); g.strokeStyle = `rgba(${col},0.45)`; g.lineWidth = 2 / 0.34 * 0.6; g.beginPath(); g.arc(0, 0, h * 0.18, 0, TAU); g.stroke(); g.restore();
+if (s.turn && phase === 'fight' && u.alive && s.act && !s.act.lead) turnMarks(g, u, fx0, fy0, sc);
 } else {
 const sr = geo().colW * 0.4 * p.k * (u.side === 'enemy' ? Math.max(0.85, (ENEMY_H[u.id] ?? 0.62) * 1.25) : 1), col = u.side === 'hero' ? '80,240,210' : '255,80,80', al = off.alpha * (u.alive ? 1 : 0.4);
-g.save(); g.translate(p.x, p.y); g.scale(1, 0.36);
+g.save(); g.translate(x, p.y + (off.dy > 0 ? off.dy : 0)); g.scale(1, 0.36);
 const sh = g.createRadialGradient(0, 0, sr * 0.1, 0, 0, sr); sh.addColorStop(0, `rgba(14,10,22,${0.45 * al})`); sh.addColorStop(1, 'rgba(14,10,22,0)'); g.fillStyle = sh; g.beginPath(); g.arc(0, 0, sr, 0, TAU); g.fill();
 if (phase === 'fight' || u.side === 'enemy' || true) { const gr = g.createRadialGradient(0, 0, sr * 0.55, 0, 0, sr); gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.8, `rgba(${col},${0.28 * al})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, sr, 0, TAU); g.fill(); g.strokeStyle = `rgba(${col},${0.75 * al})`; g.lineWidth = 2.2 / 0.36 * 0.5; g.beginPath(); g.arc(0, 0, sr * 0.82, 0, TAU); g.stroke(); }
 g.restore();
@@ -1141,8 +1162,8 @@ if (main && gradeOn()) paintGraded(u, x2, y2, h, o3); else paintTo(g, u, x2, y2,
 if (sheet && moving && !reduced) for (let i = 3; i >= 1; i--) { const q = posOf(u, -0.07 * i), pq = proj(q.x, q.y); paint(pq.x, pq.y, 0.26 * (1 - i / 4), 0); }
 { const ca = critAt.get(u.uid); if (ca && ca > time && u.alive) shade(g, u, x, y, h * off.scale, '#FF3B30', Math.min(1, (ca - time) / 0.24) * 0.85, 2.5); }
 if (a?.type === 'dash' && time - a.t0 < a.len + 0.15) for (let i = 3; i >= 1; i--) { const q = posOf(u, -0.06 * i * (a.charge ? 1 : 0.7)), pq = proj(q.x, q.y); g.save(); g.globalCompositeOperation = 'lighter'; paint(pq.x, pq.y, 0.22 * (1 - i / 4), 0); g.restore(); }
-{ const sq = (mv?.sq ?? 1) * kbSq(u); if (sq !== 1) { g.save(); g.translate(x, y); g.scale(1 + (1 - sq) * 0.5, sq); g.translate(-x, -y); paint(x, y, 1, off.flash, true); g.restore(); } else paint(x, y, 1, off.flash, true); }
-whiteOver(u, x, y, h * off.scale); drawn.set(u.uid, { x, y, bx: bx0, by: by0, h: h * off.scale, k: p.k, t: time });
+{ const sq = (mv?.sq ?? 1) * kbSq(u); const fl = whiteOn(u) ? Math.max(off.flash, HIT133.whiteA / 0.6) : off.flash; if (sq !== 1) { g.save(); g.translate(x, y); g.scale(1 + (1 - sq) * 0.5, sq); g.translate(-x, -y); paint(x, y, 1, fl, true); g.restore(); } else paint(x, y, 1, fl, true); }
+drawn.set(u.uid, { x, y, bx: bx0, by: by0, h: h * off.scale, k: p.k, t: time });
 if (opts.show && phase === 'fight' && u.side === 'enemy' && threatOf(u)) drawStar(x, y - h * (u.id === 'bomber' ? 0.45 : 0.6), (W / LAYOUT.ref[0]) * p.k);
 if (u.alive && u.shield && u.shield.until !== Infinity) { const b = { x, y: y - h * 0.48 }, pulse = 0.22 + 0.08 * Math.sin(time * 4); { const rx = h * 0.34, ry = rx * 0.3, kk = barK(W); g.save(); g.globalCompositeOperation = 'source-over'; g.strokeStyle = `rgba(20,40,70,${0.5 + pulse})`; g.lineWidth = 3.5 * kk; g.beginPath(); g.ellipse(x, y - 1, rx, ry, 0, 0, TAU); g.stroke(); g.strokeStyle = `rgba(176,222,255,${0.72 + pulse})`; g.lineWidth = 2 * kk; g.beginPath(); g.ellipse(x, y - 1, rx, ry, 0, 0, TAU); g.stroke(); g.strokeStyle = `rgba(230,246,255,${0.5 + pulse})`; g.lineWidth = 1.2 * kk; g.beginPath(); g.ellipse(x, y - 1, rx, ry, 0, Math.PI * (0.1 + (time * 0.6) % 2), Math.PI * (0.55 + (time * 0.6) % 2)); g.stroke(); g.restore(); }
 }
@@ -1220,10 +1241,9 @@ if (drag) { if (phase !== 'deploy' || !root.isConnected || !root.getClientRects(
 const dt = paused || coachHeld ? 0 : Math.min(0.05, (now - last) / 1000 || 0); last = now; time += dt;
 if ((phase === 'fight' || phase === 'deploy') && fixedView() && time - bandT > 0.5) {  bandT = time; const b0 = bandC; bandC = null; const b1 = band(); if (b1 && (!b0 || Math.abs(b0.bot - b1.bot) > 4 || Math.abs(b0.top - b1.top) > 4 || relayout.sig !== figSig())) relayout(); }
 if (phase === 'fight' && !ended) {
-if (SH.busy()) {  }
-else if (freeze > 0) freeze -= dt;
+if (freeze > 0) freeze -= dt;
 else if (FX.stopped()) {  }
-else { acc += dt * speed * SH.timeK(); let n = 0; while (acc >= BOARD.dt && s.phase === 'fight' && n++ < 8) { acc -= BOARD.dt; for (const e of step(s)) onEvent(e); if (freeze > 0 || SH.busy()) { acc = 0; break; } } if (s.phase !== 'fight') acc = 0; }
+else { acc += dt * speed * SH.timeK(); let n = 0; while (acc >= BOARD.dt && s.phase === 'fight' && n++ < 8) { acc -= BOARD.dt; for (const e of step(s)) onEvent(e); if (freeze > 0) { acc = 0; break; } } if (s.phase !== 'fight') acc = 0; }
 paintHud();
 if (endInfo && time >= endAt) finishNow();
 }
@@ -1266,7 +1286,7 @@ Q('.fm-deploy').hidden = which !== 'deploy'; Q('.fm-hud').hidden = which !== 'fi
 Q('.fm-pre').hidden = which !== 'deploy' || !opts.presets; Q('[data-elemchip]').hidden = which !== 'deploy' || !ELEMENTS[opts.elem]; if (which !== 'deploy') root.querySelector('.ec97,.fm-rn')?.remove();
 Q('[data-back]').hidden = which !== 'deploy'; Q('[data-auto]').hidden = which !== 'fight'; Q('[data-speed]').hidden = which !== 'fight'; Q('[data-skip]').hidden = which !== 'fight' || !opts.canSkip; Q('[data-pause]').hidden = which !== 'fight' || !opts.onRetreat;
 }
-function reset() { vc = null; kbs.clear(); whites.clear(); gone.clear(); slowT = 0; CB.reset(); cxHold = -1; cxN = 0; cxSum = 0; cxWho = []; sealKey = ''; Q('.fm-seals').classList.remove('on'); Q('.fm-chainbar').classList.remove('on', 'bump'); stats.clear(); frozen.clear(); paused = false; coachHeld = false; pzHold = 0; Q('.fm-pz').hidden = true; SH.reset(); critAt.clear(); spread.clear(); cutSeen.clear(); ended = false; skipping = false; acc = 0; freeze = 0; endInfo = null; coached = false; anim.clear(); uas.clear(); flashAt.clear(); for (const k of Object.keys(fx)) fx[k].length = 0; FX.clear(); delayed.length = 0; logLines.length = 0; Q('.fm-log').querySelectorAll('p').forEach((p) => p.remove()); Q('.fm-banner').classList.remove('on', 'stay'); Q('.fm-word').classList.remove('on'); UC.stop(); PL.clear(); hpLag.clear(); barBoxes.length = 0; hush(); }
+function reset() { vc = null; kbs.clear(); whites.clear(); whiteCd.clear(); whiteWall.clear(); gone.clear(); slowT = 0; CB.reset(); cxHold = -1; cxN = 0; cxSum = 0; cxWho = []; sealKey = ''; Q('.fm-seals').classList.remove('on'); Q('.fm-chainbar').classList.remove('on', 'bump'); stats.clear(); frozen.clear(); paused = false; coachHeld = false; pzHold = 0; Q('.fm-pz').hidden = true; SH.reset(); critAt.clear(); spread.clear(); cutSeen.clear(); ended = false; skipping = false; acc = 0; freeze = 0; endInfo = null; coached = false; anim.clear(); uas.clear(); flashAt.clear(); for (const k of Object.keys(fx)) fx[k].length = 0; FX.clear(); delayed.length = 0; logLines.length = 0; Q('.fm-log').querySelectorAll('p').forEach((p) => p.remove()); Q('.fm-banner').classList.remove('on', 'stay'); Q('.fm-word').classList.remove('on'); UC.stop(); PL.clear(); hpLag.clear(); barBoxes.length = 0; hush(); }
 const decoded = new Set();
 let starting = false;
 const foesOf = (cs) => { const cfg = opts.setupOf(cs), t = new Set((cfg.waves ?? [cfg.enemies ?? []]).flat().map((c) => c[2])); if (t.has('boss')) t.add('walker'); return [...t]; };
@@ -1327,7 +1347,7 @@ return { body: (u) => body(u), fx: FX, vfx: vfxUrl, show: SH, spread, ready, ope
 restart: () => { if (phase !== 'fight') return false; paused = false; pzHold = 0; Q('.fm-pz').hidden = true; fight(); return true; }, retreat: () => { paused = false; pzHold = 0; ended = true; opts.onRetreat?.(); },
 pauseStats: () => { if (!s || phase !== 'fight') return null; const foes = s.units.filter((u) => u.side === 'enemy'), heroes = s.units.filter((u) => u.side === 'hero'), later = (s.waves ?? []).reduce((a, w) => a + (w?.length ?? 0), 0);
 return { kills: foes.filter((u) => !u.alive).length, foes: foes.length + later, alive: heroes.filter((u) => u.alive).length, total: heroes.length, left: timeLeft(s), wave: s.wave, waves: s.waveOf, ...(s.weekly ? { dmg: s.bossDmg ?? 0 } : {}) }; },
-hold: (on) => { coachHeld = !!on && phase === 'fight' && !ended; }, pose: (uid, name, f) => { const u = s?.units.find((x) => x.uid === uid); return !!u && CB.pose(u, name, f); },  speed: () => tier, cellAt, proj, live: () => { const m = vc ? camNow() : { k: 1, cx: 0, cy: 0 }; return { k: m.k, cx: m.cx, cy: m.cy, B: camB, E: band()?.edge ?? null, units: figs(false).map((q) => { const d = drawn.get(q.uid), bw = geo().colW * 0.7 * (d?.k ?? 1), X = (v) => v * m.k + m.cx, Y = (v) => v * m.k + m.cy; return { uid: q.uid, id: q.id, side: q.side, l: X(Math.min(q.l, q.x - bw / 2 - (q.side === 'enemy' ? 15 : 1))), r: X(Math.max(q.r, q.x + bw / 2 + 1)), t: Y(Math.min(q.t, q.y - (d?.h ?? 0) - BAR_TOP)), b: Y(q.b), off: Math.round(Math.hypot(q.x - (d?.bx ?? q.x), q.y - (d?.by ?? q.y))) }; }) }; },  bounds: () => { const E = band()?.edge, oe = Q('.fm-order')?.getBoundingClientRect(), hu = [Q('.fm-hud'), Q('.fm-hrow')].map((e) => e?.getBoundingClientRect()).filter((r) => r?.height).sort((a, b) => a.top - b.top)[0], rr = root.getBoundingClientRect(); return { W, H, E, order: oe && oe.height ? oe.bottom - rr.top : null, hud: hu && hu.height ? hu.top - rr.top : null, units: figs(true).map((q) => { const d = drawn.get(q.uid), bw = geo().colW * 0.7 * (d?.k ?? 1); return { id: q.id, side: q.side, l: Math.round(Math.min(q.l, q.x - bw / 2 - (q.side === 'enemy' ? 15 : 1))), r: Math.round(Math.max(q.r, q.x + bw / 2 + 1)), t: Math.round(Math.min(q.t, q.y - (d?.h ?? 0) - BAR_TOP)), b: Math.round(q.b), cx: Math.round(q.x), core: Math.round(q.x + (q.f.cl + q.f.cr) / 2), cell: (() => { const u0 = s.units.find((v) => v.uid === q.uid); return u0 ? Math.round(proj(u0.x, u0.y).x) : null; })() }; }) }; }, chibi: () => ({ log: cbLog.slice(), mem: CB.memory(), missing: [...CB.missing], units: (s?.units ?? []).filter((u) => CB.has(u)).map((u) => ({ id: u.id, ...CB.frame(u) })) }), cam: () => (vc ? { k: vc.k, p: +vc.p.toFixed(2) } : null), shake: () => FX.low(), figs: (base = false, raw = false) => figs(base).map(({ f, ...u }) => (raw ? { ...u, f } : u)), occl, size: () => ({ W, H }),
+hold: (on) => { coachHeld = !!on && phase === 'fight' && !ended; }, pose: (uid, name, f) => { const u = s?.units.find((x) => x.uid === uid); return !!u && CB.pose(u, name, f); },  speed: () => tier, cellAt, proj, live: () => { const m = vc ? camNow() : { k: 1, cx: 0, cy: 0 }; return { k: m.k, cx: m.cx, cy: m.cy, B: camB, E: band()?.edge ?? null, units: figs(false).map((q) => { const d = drawn.get(q.uid), bw = geo().colW * 0.7 * (d?.k ?? 1), X = (v) => v * m.k + m.cx, Y = (v) => v * m.k + m.cy; return { uid: q.uid, id: q.id, side: q.side, white: (whites.get(q.uid) ?? 0) > time && performance.now() < (whiteWall.get(q.uid) ?? Infinity) ? HIT133.whiteA : 0, l: X(Math.min(q.l, q.x - bw / 2 - (q.side === 'enemy' ? 15 : 1))), r: X(Math.max(q.r, q.x + bw / 2 + 1)), t: Y(Math.min(q.t, q.y - (d?.h ?? 0) - BAR_TOP)), b: Y(q.b), off: Math.round(Math.hypot(q.x - (d?.bx ?? q.x), q.y - (d?.by ?? q.y))) }; }) }; },  bounds: () => { const E = band()?.edge, oe = Q('.fm-order')?.getBoundingClientRect(), hu = [Q('.fm-hud'), Q('.fm-hrow')].map((e) => e?.getBoundingClientRect()).filter((r) => r?.height).sort((a, b) => a.top - b.top)[0], rr = root.getBoundingClientRect(); return { W, H, E, order: oe && oe.height ? oe.bottom - rr.top : null, hud: hu && hu.height ? hu.top - rr.top : null, units: figs(true).map((q) => { const d = drawn.get(q.uid), bw = geo().colW * 0.7 * (d?.k ?? 1); return { id: q.id, side: q.side, l: Math.round(Math.min(q.l, q.x - bw / 2 - (q.side === 'enemy' ? 15 : 1))), r: Math.round(Math.max(q.r, q.x + bw / 2 + 1)), t: Math.round(Math.min(q.t, q.y - (d?.h ?? 0) - BAR_TOP)), b: Math.round(q.b), cx: Math.round(q.x), core: Math.round(q.x + (q.f.cl + q.f.cr) / 2), cell: (() => { const u0 = s.units.find((v) => v.uid === q.uid); return u0 ? Math.round(proj(u0.x, u0.y).x) : null; })() }; }) }; }, chibi: () => ({ log: cbLog.slice(), mem: CB.memory(), missing: [...CB.missing], units: (s?.units ?? []).filter((u) => CB.has(u)).map((u) => ({ id: u.id, ...CB.frame(u) })) }), cam: () => (vc ? { k: vc.k, p: +vc.p.toFixed(2) } : null), shake: () => FX.low(), figs: (base = false, raw = false) => figs(base).map(({ f, ...u }) => (raw ? { ...u, f } : u)), occl, size: () => ({ W, H }),
 probe: () => ({ bases: [...baseAt].map(([k, v]) => ({ k, ...v })), feet: [...drawn].map(([uid, d]) => ({ uid, x: d.x, y: d.y, h: d.h, t: d.t })), labels: colLab.map((q) => q?.box ?? null), plate: PL.box(), plateLast: PL.last(), plateSeq: PL.seq, cut: UC.state(), cutN: UC.count, bars: barBoxes.map((b) => ({ ...b })), autoLow, depK, layVis: relayout.vis ?? null, layIn: relayout.items ? { W, H, band: band(), items: relayout.items.map((q) => ({ ...q })) } : null, fps: FG.fps(), low: lowQ(), time, nums: FX.numBoxes?.() ?? null, moves: s ? s.units.filter((u) => u.alive).map((u) => { const m = SH.offset(u); return { uid: u.uid, id: u.id, dx: m?.dx ?? 0, dy: m?.dy ?? 0 }; }) : [] }),
 autoLowNow: () => { if (autoLow) return false; autoLow = true; CB.rehalve(); if (!autoLowTold) { autoLowTold = true; toast(T.autoLow); } return true; } };
 }

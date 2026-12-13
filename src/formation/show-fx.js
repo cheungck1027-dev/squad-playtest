@@ -160,7 +160,7 @@ G.save(); G.globalCompositeOperation = 'lighter'; G.globalAlpha = lk;
 for (const p of pool) if (p.on && p.life >= 0) drawPart(G, p);
 G.restore();
 }
-function drop(space) { for (let i = plays.length - 1; i >= 0; i--) if (plays[i].space === space) plays.splice(i, 1); for (const S of Object.values(sheets)) if (S.im && !inUse(S)) { S.im.close?.(); S.im = null; }  for (let i = teles.length - 1; i >= 0; i--) if (teles[i].space === space) teles.splice(i, 1); if (space === 'domain') for (const p of pool) p.on = false; }
+function drop(space) { for (let i = plays.length - 1; i >= 0; i--) if (plays[i].space === space) plays.splice(i, 1); for (const S of Object.values(sheets)) if (S.im && !inUse(S)) { S.im.close?.(); S.im = null; }  for (let i = teles.length - 1; i >= 0; i--) if (teles[i].space === space) teles.splice(i, 1); }
 function clear() { plays.length = 0; marks.length = 0; teles.length = 0; for (const p of pool) p.on = false; for (const S of Object.values(sheets)) { if (S.im) { S.im.close?.(); S.im = null; } else if (S.busy) S.drop = true; } for (const D of Object.values(decals)) { D.im?.close?.(); D.im = null; } }
 const memoryList = () => { const out = {}; for (const [k, S] of Object.entries(sheets)) if (S.im) out[`fx/${k}`] = Math.round(S.im.width * S.im.height * 4 / 104857.6) / 10; for (const [k, D] of Object.entries(decals)) if (D.im) out[`decal/${k}`] = Math.round(D.im.width * D.im.height * 4 / 104857.6) / 10; return out; };
 const bytes = () => { let n = 0; for (const S of Object.values(sheets)) if (S.im) n += S.im.width * S.im.height * 4; for (const D of Object.values(decals)) if (D.im) n += D.im.width * D.im.height * 4; return n; };

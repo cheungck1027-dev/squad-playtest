@@ -6,6 +6,8 @@ export const NUM_MERGE = { merge: 0.15, kinds: ['dmg', 'hurt'], push: 3 };
 export const NUM_STACK = { line: 1.08, gapX: 18, tries: 8, pad: 2, box: 0.8, faded: 0.3, steps: 8 }  ;
 export const NUM = { gap: 0.055, dx: 26, dy: 22, life: 0.52, fade: 0.14, rise: 34, size: 18, crit: 28, pop: 1.45, popT: 0.095, cap: 12 };
 const rnd = (a, b) => a + Math.random() * (b - a);
+export const NATIVE_LEFT = new Set(['slash-teal', 'slash-teal-b', 'slash-violet', 'slash-violet-b']);
+export function spriteFacing(name, rot = 0, flip = false) { const x = Math.cos(rot) * (flip ? -1 : 1), y = Math.sin(rot); return { x, y, mirrored: NATIVE_LEFT.has(name) }; }
 export function createFx(o = {}) {
 const cap = o.cap ?? 300, parts = [], stacks = new Map(), sprites = {};
 const nums = Array.from({ length: NUM.cap }, () => ({ on: false, x: 0, y: 0, text: '', kind: 'dmg', label: '', life: 0, seq: 0, el: 0, key: null, born: 0 }));
@@ -25,7 +27,6 @@ add({ kind: 'flash', x, y, max: 0.1, r, color });
 for (let i = 0; i < (low() ? 2 : n); i++) { const a = rnd(0, TAU), v = rnd(60, 180); add({ kind: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 120, max: rnd(0.15, 0.3), size: rnd(1.2, 2.4), color, drag: 3 }); }
 }
 function slashHit(x, y, dir, r, { color = '255,250,235', big = false } = {}) {
-add({ kind: 'cut', x, y, max: big ? 0.26 : 0.18, r, dir, color, rot: rnd(-0.5, 0.2) });
 sparks(x, y, dir, { n: big ? 14 : 8, color: '255,230,160', speed: big ? 340 : 240 });
 }
 function explode(x, y, r, { color = '255,150,60', ring = '255,190,120', smoke = true, n = 10 } = {}) {
@@ -126,8 +127,7 @@ if (p.kind === 'streak') { const sp = Math.hypot(p.vx, p.vy) || 1, L = Math.min(
 else if (p.kind === 'dot') { g.fillStyle = `rgba(${p.color},${a})`; g.beginPath(); g.arc(p.x, p.y, p.size, 0, TAU); g.fill(); if (p.glow && !lowQ) { g.fillStyle = `rgba(${p.color},${a * 0.25})`; g.beginPath(); g.arc(p.x, p.y, p.size * 3, 0, TAU); g.fill(); } }
 else if (p.kind === 'flash') { if (lowQ && p.r > 80) continue; const a = Math.min(FLASH_A, 1 - k), r = p.r * (0.6 + k * 0.6); covAcc += r * r * 3.14 * a; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); gr.addColorStop(0, `rgba(${p.color},${a})`); gr.addColorStop(1, `rgba(${p.color},0)`); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); }
 else if (p.kind === 'ball') { const r = p.r * (0.4 + 0.8 * Math.sqrt(k)); covAcc += r * r * 3.14 * a; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); gr.addColorStop(0, `rgba(255,240,200,${a})`); gr.addColorStop(0.4, `rgba(${p.color},${a * 0.9})`); gr.addColorStop(1, `rgba(${p.color},0)`); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); }
-else if (p.kind === 'ring') { const r = p.r * (p.grow === false ? 1 : 0.25 + 0.75 * (1 - (1 - k) ** 2)); g.save(); g.translate(p.x, p.y); g.scale(1, p.sq ?? 0.5); if (p.fill) { g.fillStyle = `rgba(${p.color},${0.28 * a})`; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); } g.strokeStyle = `rgba(${p.color},${a * (p.alpha ?? 1)})`; g.lineWidth = (p.width ?? 3) * (1 - k * 0.6) / (p.sq ?? 0.5) * 0.6; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); g.restore(); }
-else if (p.kind === 'cut') { g.save(); g.translate(p.x, p.y); g.scale(p.dir ?? 1, 1); g.rotate(p.rot ?? 0); g.strokeStyle = `rgba(${p.color},${a})`; g.lineWidth = Math.max(1, p.r * 0.12 * (1 - k)); g.beginPath(); g.arc(-p.r * 0.4, 0, p.r, -1.0 + k * 0.5, 0.8 + k * 0.5); g.stroke(); g.restore(); }
+else if (p.kind === 'ring') { if (p.at) { const q = p.at(); if (q) { p.x = q.x; p.y = q.y; } else if (p.max - p.life > 0.2) p.max = p.life + 0.2; }  const r = p.r * (p.grow === false ? 1 : 0.25 + 0.75 * (1 - (1 - k) ** 2)); g.save(); g.translate(p.x, p.y); g.scale(1, p.sq ?? 0.5); if (p.fill) { g.fillStyle = `rgba(${p.color},${0.28 * a})`; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); } g.strokeStyle = `rgba(${p.color},${a * (p.alpha ?? 1)})`; g.lineWidth = (p.width ?? 3) * (1 - k * 0.6) / (p.sq ?? 0.5) * 0.6; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); g.restore(); }
 else if (p.kind === 'draw') { p.fn(g, k, p); g.globalAlpha = lk; }
 }
 g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
@@ -180,7 +180,7 @@ g.restore();
 function drawDim(g, W, H) { if (!dim) return; const p = dim.t / dim.dur, a = dim.a * (p < 0.2 ? p / 0.2 : p > 0.7 ? (1 - p) / 0.3 : 1); g.fillStyle = `rgba(8,4,16,${a})`; g.fillRect(0, 0, W, H); }
 function sprite(g, name, x, y, w, h, alpha = 1, rot = 0, flip = false) {
 const im = sprites[name]; if (!im) return false;
-g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(alpha, 0.72) * lightK; if (inDraw) covAcc += Math.abs(w * h) * Math.min(alpha, 0.72); g.translate(x, y); if (flip) g.scale(-1, 1); g.rotate(rot);  g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); return true;
+g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(alpha, 0.72) * lightK; if (inDraw) covAcc += Math.abs(w * h) * Math.min(alpha, 0.72); g.translate(x, y); if (flip) g.scale(-1, 1); g.rotate(rot); if (NATIVE_LEFT.has(name)) g.scale(-1, 1);   g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); return true;
 }
 function clear() { parts.length = 0; for (const n of nums) n.on = false; stacks.clear(); shakeT = 0; stopT = 0; cam = null; dim = null; }
 return { sparks, stars, slashHit, explode, ring, flash, rise, raw, number, shake, hitStop, push, darken, update, apply, draw, drawNums, numBoxes, drawDim, sprite, sprites, clear,

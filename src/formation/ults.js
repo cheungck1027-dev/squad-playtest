@@ -8,7 +8,7 @@ function impactFlash(c, x, y, r) { c.FX.flash(x, y, r, '255,246,220', 0.22); c.F
 const centerOf = (c, list) => { if (!list.length) return null; const b = list.map((u) => c.body(u)); return { x: b.reduce((s, p) => s + p.x, 0) / b.length, y: b.reduce((s, p) => s + p.y, 0) / b.length }; };
 export const ULT_FX = {
 fan: {
-cast(c, u) { const b = c.body(u); c.FX.ring(b.x, b.y + b.h * 0.45, c.geo().colW * 1.6, '120,225,255', { max: 0.5, width: 5 }); if (c.arcOk?.(u) !== false) drawP(c, 0.35, (g, k) => drawCast(g, LOOK.falcon, b.x, b.y, k * TAU, b.h * 0.55, k)); },
+cast(c, u) { const b = c.body(u); { const rg = c.FX.ring(b.x, b.y + b.h * 0.45, c.geo().colW * 1.6, '120,225,255', { max: 0.5, width: 5 }); if (rg) rg.at = () => c.foot?.(u) ?? null; }  if (c.arcOk?.(u) !== false) drawP(c, 0.35, (g, k) => drawCast(g, LOOK.falcon, b.x, b.y, k * TAU, b.h * 0.55, k)); },
 impact(c, u, hits) {
 const m = c.tip(u), d = c.dir(u), reach = c.W * 0.62, s = c.geo().colW * 0.42;
 for (let i = 0; i < 9; i++) { const a = -0.55 + i / 8 * 1.1, delay = i * 0.03, ang = d > 0 ? a : Math.PI - a;
@@ -34,11 +34,7 @@ impact(c, u, hits) {
 const ctr = centerOf(c, hits) ?? c.body(u), w = c.W * 0.78, d = c.dir(u);
 drawP(c, 0.42, (g, k) => {
 const a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85;
-if (!spr(c, g, 'slash-teal', ctr.x, ctr.y, w, w, a, 0.2, d < 0)) {
-g.save(); g.translate(ctr.x, ctr.y); g.scale(d, 0.55); g.globalCompositeOperation = 'lighter';
-for (const [lw, col] of [[22, '60,230,200'], [9, '230,255,250']]) { g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = lw * (1 - k * 0.5); g.beginPath(); g.arc(-w * 0.15, 0, w * 0.45, -1.2 + k * 0.4, 1.1 + k * 0.4); g.stroke(); }
-g.restore();
-}
+spr(c, g, 'slash-teal', ctr.x, ctr.y, w, w, a, 0.2, d < 0);
 });
 for (const t of hits) {
 const b = c.body(t);
@@ -105,7 +101,7 @@ c.FX.shake(G.colW * 0.2, 0.35); impactFlash(c, b.x + d * G.colW * 1.5, b.y, c.W 
 },
 },
 dawn: {
-cast(c, u) { const b = c.body(u); c.FX.flash(b.x, b.y - b.h * 0.3, b.h, '255,226,150', 0.32); c.FX.ring(b.x, b.y + b.h * 0.45, c.geo().colW * 1.4, '255,214,120', { max: 0.5, width: 4, sq: 0.4 }); c.FX.rise(b.x, b.y, b.h * 0.4, { n: 12, color: '255,226,150', h: 90 }); },
+cast(c, u) { const b = c.body(u); c.FX.flash(b.x, b.y - b.h * 0.3, b.h, '255,226,150', 0.32); { const rg = c.FX.ring(b.x, b.y + b.h * 0.45, c.geo().colW * 1.4, '255,214,120', { max: 0.5, width: 4, sq: 0.4 }); if (rg) rg.at = () => c.foot?.(u) ?? null; } c.FX.rise(b.x, b.y, b.h * 0.4, { n: 12, color: '255,226,150', h: 90 }); },
 impact(c, u, hits, mates, e) {
 const n = e?.n ?? 0, H = c.H;
 for (const t of hits) {
