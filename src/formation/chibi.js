@@ -1,6 +1,7 @@
 export const CHIBI_ACTIONS = ['idle', 'attack', 'skill', 'ult', 'hit', 'down', 'win'];
 export const CHIBI_KEEP = ['idle', 'attack', 'hit'];
 export const CHIBI_KEEP_ENEMY = ['idle', 'attack'];
+export const CHIBI_LINGER = 5;
 export const chibiKeep = (M) => (M?.kind === 'enemy' ? CHIBI_KEEP_ENEMY : CHIBI_KEEP);
 export const CHIBI_TIME = { tail: 0.9, ultWait: 3, hitRate: 1.6, spread1: 2 };
 export const ENEMY_ACTIONS = ['idle', 'attack', 'hit', 'down'], ENEMY_ALIAS = { skill: 'attack', ult: 'attack', win: 'idle' };
@@ -19,8 +20,8 @@ return Array.from({ length: n }, (_, j) => { const p = (j * (imp.length - 1)) / 
 }
 const blobDefault = (u) => fetch(u).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
 const decodeDefault = async (b) => { if (!b) return null; try { return await createImageBitmap(b); } catch { return null; } };
-export function createChibi({ base = 'assets/chibi/', fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null), fetchBlob = blobDefault, decode = decodeDefault } = {}) {
-const sheets = {}, missing = new Set(), states = new Map(), pend = {};
+export function createChibi({ base = 'assets/chibi/', fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null), fetchBlob = blobDefault, decode = decodeDefault, now = () => performance.now() / 1000 } = {}) {
+const sheets = {}, missing = new Set(), states = new Map(), pend = {}, linger = new Map();
 const fpsOf = (M, A) => A.fps ?? M.fps ?? 12;
 const loopOf = (n, A) => A.loop ?? n === 'idle';
 const holdOf = (n, A) => A.hold ?? (n === 'down' || n === 'win');
@@ -53,7 +54,8 @@ states.clear();
 }
 const has = (u) => !!sheets[u?.id]?.actions.idle.im;
 const stOf = (u) => { let a = states.get(u.uid); if (!a) states.set(u.uid, a = { id: u.id, name: 'idle', f: Math.random() * 4, rate: 0, keys: [], times: [], k: 0, t: 0, wait: 0, ev: false }); return a; };
-const free = (a, M) => { if (chibiKeep(M).includes(a.name)) return; for (const b of states.values()) if (b !== a && b.id === a.id && b.name === a.name) return; drop(M.actions[a.name]); };
+const free = (a, M) => { if (chibiKeep(M).includes(a.name)) return; for (const b of states.values()) if (b !== a && b.id === a.id && b.name === a.name) return; if (M.kind === 'enemy') { linger.set(M.actions[a.name], { id: a.id, name: a.name, at: now() + CHIBI_LINGER }); return; } drop(M.actions[a.name]); };
+function sweep() { const t = now(); for (const [A, e] of linger) { let used = false; for (const b of states.values()) if (b.id === e.id && b.name === e.name) { used = true; break; } if (used) linger.delete(A); else if (t >= e.at) { linger.delete(A); drop(A); } } }
 const toIdle = (a, M) => { free(a, M); Object.assign(a, { name: 'idle', f: 0, keys: [], times: [], k: 0, ev: false }); };
 function play(u, name, sync = null) {
 if (!has(u)) return false; const M = sheets[u.id]; if (!M.actions[name]) name = ENEMY_ALIAS[name] ?? name; const A = M.actions[name]; if (!A) return false;
@@ -68,6 +70,7 @@ return true;
 }
 function hit(u) { const a = states.get(u?.uid); if (!a || !a.ev || a.k >= a.keys.length) return; a.f = Math.max(a.f, a.keys[a.k]); a.k = a.keys.length; a.ev = false; a.wait = 0; }
 function update(u, dt) {
+if (linger.size) sweep();
 if (!has(u) || !(dt > 0) || stOf(u).pin) return; const M = sheets[u.id], a = stOf(u), A = M.actions[a.name], fps = fpsOf(M, A), last = a.keys.length ? a.keys[a.keys.length - 1] : -1;
 a.t += dt;
 if (a.queue && a.t >= a.queue.at) { const q = a.queue, over = a.t - q.at; play(u, q.name, q.sync); if (over > 0) update(u, over); return; }
