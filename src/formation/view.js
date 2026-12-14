@@ -305,7 +305,7 @@ if (!W || !H) return null;
 const rr = root.getBoundingClientRect(), vis = (q) => { const e = Q(q); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return b.height ? b : null; };
 let top = 0; for (const q of ['.fm-top', '.fm-bars', '.fm-order', '.fm-pre']) { const b = vis(q); if (b) top = Math.max(top, b.bottom - rr.top); }
 { const o = Q('.fm-order'), b = o && !o.hidden ? o.getBoundingClientRect() : null; if (b?.height) top = Math.max(top, b.top - rr.top + FIELD.orderMax * (parseFloat(getComputedStyle(o).zoom) || 1)); }
-const lo = vis(phase === 'deploy' ? '.fm-deploy' : '.fm-hud'), hr = phase === 'deploy' ? null : vis('.fm-hrow'), bot = Math.min(lo ? lo.top - rr.top : H * 0.8, hr ? hr.top - rr.top : Infinity) - 6 - (phase === 'deploy' ? COL_LAB * uiZ() : 0),   u = H * FIELD.unit, m = FIELD.edge * W / 390;
+const lo = vis(phase === 'deploy' ? '.fm-deploy' : '.fm-hud'), hr = phase === 'deploy' ? null : vis('.fm-hrow'), bot = Math.min(lo ? lo.top - rr.top : H * 0.8, hr ? hr.top - rr.top : Infinity) - 6 - (phase === 'deploy' ? COL_LAB * uiZ() : 0),   u = H * FIELD.unit, m = opts.tower && W < 380 ? 10 : FIELD.edge * W / 390;
 const edge = { l: m, r: W - m, t: Math.max(top, H * 0.04) + FIELD.edgeY, b: bot + 6 - FIELD.edgeY };
 const t0 = Math.max(top, H * 0.08), hd = FIELD.scale[0] * FIELD.head;
 depK = phase === 'deploy' ? Math.max(DEP_FIT.min, Math.min(1, (bot - t0 - FIELD.gap) / (u * (hd + DEP_FIT.rows)))) : 1; const ud = u * depK;
@@ -1309,7 +1309,12 @@ for (const c of cells) { const src = o.portraitOf?.(c.id); if (src && !decoded.h
 const fast = ids.filter((id) => SH.on && SH.canUlt(id));
 s = createBattle({ ...opts.setupOf(cells), ...(fast.length ? { ultDelay: Object.fromEntries(fast.map((id) => [id, 0.05])) } : {}), seed: opts.seed || Date.now() % 100000 });
 Q('.fm-title small').textContent = ''; Q('.fm-title b').textContent = opts.title ?? '';
-show('fight'); spread.clear(); relayout(); for (const [id, o2] of lay) spread.set(id, { ...o2 }); buildAvatars(); paintHud(); banner(T.fight);
+show('fight');
+const placeStart = () => { spread.clear(); relayout(); for (const [id, o2] of lay) spread.set(id, { ...o2 }); };
+if (!opts.tower) placeStart();
+buildAvatars(); paintHud();
+if (opts.tower) placeStart();
+banner(T.fight);
 actTarget = null; orderKey = ''; if (s.turn && opts.coachTurn) { opts.coachTurn = false; later(1.2, () => { if (phase !== 'fight') return; coach(T.coachTurn, 'ult'); opts.onCoach?.('formturn'); }); }
 }
 const elPaths = {};
