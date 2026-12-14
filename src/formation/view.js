@@ -321,7 +321,7 @@ relayout.sig = figSig();
 bandC = null; { const n = s.units.filter((u) => u.alive && u.side === 'enemy').length; crowdK = n > 5 ? Math.max(0.8, Math.sqrt(5 / n)) : 1; }
 const items = s.units.filter((u) => u.alive).map((u) => { const p = layPlace(u.x, u.y, W, H, band()), h = heightOf(u, p.k), f = figOf(u, h); const bw = geo().colW * 0.7 * p.k, fb = f ? { l: Math.min(f.l, -bw / 2 - (u.side === 'enemy' ? 15 : 1)), r: Math.max(f.r, bw / 2 + 1), t: Math.min(f.t, -h - BAR_TOP), b: f.b } : undefined; return { id: u.uid, side: u.side, x: p.x, y: p.y, h, w: u.side === 'enemy' ? BODY_W[u.id] : undefined, bx: f ? { l: f.cl, r: f.cr, t: f.t } : undefined, fb, vb: f ? { l: f.l, r: f.r, t: f.t, b: f.b } : undefined }; });
 const r = laySolve(items, W, H, band()); lay.clear(); for (const [id, o2] of r) lay.set(id, o2); relayout.left = r.left; relayout.vis = r.vis ?? null; relayout.items = items;
-if (opts.weekly) for (const u of s.units) if (u.side === 'enemy' && u.cfg?.boss && lay.has(u.uid)) { const o2 = lay.get(u.uid); lay.set(u.uid, { ...o2, x: o2.x + BOSS_NUDGE }); }
+if (opts.weekly) for (const u of s.units) if (u.side === 'enemy' && u.cfg?.boss && lay.has(u.uid)) { const o2 = lay.get(u.uid), it = items.find((q) => q.id === u.uid), E = band()?.edge, room = it?.fb ? (E ? E.r : W - 4) - (it.x + o2.x + it.fb.r) : BOSS_NUDGE; lay.set(u.uid, { ...o2, x: o2.x + Math.max(0, Math.min(BOSS_NUDGE, room)) }); }
 { let B = null; for (const it of items) { const o2 = lay.get(it.id) ?? { x: 0, y: 0 }, x = it.x + o2.x, y = it.y + o2.y, f = it.fb ?? { l: -it.h * 0.33, r: it.h * 0.33, t: -it.h - BAR_TOP, b: 0 }; B = B ? { l: Math.min(B.l, x + f.l), r: Math.max(B.r, x + f.r), t: Math.min(B.t, y + f.t), b: Math.max(B.b, y + f.b) } : { l: x + f.l, r: x + f.r, t: y + f.t, b: y + f.b }; } camB = B; }
 if (phase === 'deploy') { spread.clear(); for (const [id, o2] of lay) spread.set(id, { x: o2.x, y: o2.y }); }
 }
@@ -576,7 +576,7 @@ function buildAvatars() {
 const box = Q('.fm-ults'); box.innerHTML = ''; avs.clear();
 for (const u of s.units.filter((x) => x.side === 'hero')) {
 const b = document.createElement('button'); b.type = 'button'; b.className = `fm-av ${o.rarityOf?.(u.id) ?? 'sr'}`; b.dataset.unit = u.uid;
-b.innerHTML = `<img alt="" src="${o.portraitOf?.(u.id) ?? o.avatarOf?.(u.id) ?? ''}"><s></s><i></i><b class="nm">${nameOf(u)}</b><em>${T.ultTag}</em>${charBadge(u.id, 16, 'tl')}`; b.setAttribute('aria-label', nameOf(u));
+b.innerHTML = `<img alt="" src="${o.portraitOf?.(u.id) ?? o.avatarOf?.(u.id) ?? ''}" data-fb140="${o.avatarOf?.(u.id) ?? ''}"><s></s><i></i><b class="nm">${nameOf(u)}</b><em>${T.ultTag}</em>${charBadge(u.id, 16, 'tl')}`; b.setAttribute('aria-label', nameOf(u));
 b.addEventListener('click', () => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); tryCast(u.uid); });
 box.appendChild(b); avs.set(u.uid, b);
 }
