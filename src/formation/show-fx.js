@@ -150,7 +150,7 @@ if (it.dark) { const a = 0.35 * clamp(f0 / 2) * clamp((it.S.frames - f0) / 5), r
 const im = it.S.im; if (!im) continue;
 let f = Math.floor(f0); if (low()) f -= f % 2;
 const c = meta.cell, sx = (f % it.S.cols) * c, sy = Math.floor(f / it.S.cols) * c, h = it.h || it.w;
-G.save(); G.globalCompositeOperation = it.comp ?? 'lighter'; G.translate(it.x, it.y); if (it.rot) G.rotate(it.rot); if (it.flip) G.scale(-1, 1);
+G.save(); G.globalCompositeOperation = it.comp ?? 'lighter'; G.translate(it.x, it.y); if (it.flip) G.scale(-1, 1); if (it.rot) G.rotate(it.rot);
 const a1 = add ? Math.min(it.cap, LIGHT_MAX) * lk : it.cap; G.globalAlpha = a1;
 G.drawImage(im, sx, sy, c, c, -it.w / 2, -h / 2, it.w, h);
 if (it.gain > 1) { const a2 = add ? Math.min(Math.min(1, it.gain - 1) * it.cap, LIGHT_MAX - a1 / lk) * lk : Math.min(1, it.gain - 1) * it.cap; if (a2 > 0.01) { G.globalAlpha = a2; G.drawImage(im, sx, sy, c, c, -it.w / 2, -h / 2, it.w, h); } }

@@ -1,4 +1,6 @@
 export const FM128_CSS = `
+body:has(>#formation:not([hidden])){background:#0d0b17}
+body:has(>#formation:not([hidden]))::before{opacity:0}
 .fm{--fmsat:calc(var(--fm-sat) / var(--fmz,1));--fmsab:calc(var(--fm-sab) / var(--fmz,1))}
 .fm:not(.fm-dep)>:is(.fm-top,.fm-clock,.fm-bars,.fm-hud,.fm-log,.fm-wdmg,.fm-chain,.fm-boss){zoom:var(--fmz,1)}.fm:not(.fm-dep)>.fm-order{zoom:var(--fmz,1)}
 .fm:not(.fm-dep)>.fm-top{padding-top:calc(var(--fmsat) + 8px)}
@@ -70,6 +72,35 @@ export const FM128_CSS = `
 .fm-seals em{min-height:16px;font:700 12px/16px var(--fm-serif);font-style:normal;color:#FFF3D6;text-shadow:0 1px 2px #000}
 .fm .fm-coach em{font-size:12px}
 .fm .fm-coach{zoom:var(--fmz,1)}   /* 133B 丙 9：提示框同其他戰鬥介面一樣跟畫面放大（744 闊：字 13px → 約 21px） */
+/* 142　隊員卡以頭像、血量、名稱、能量分層。滿能量時保留外框與可按面積。 */
+.fm .fm-hud{background:linear-gradient(180deg,rgba(12,10,21,0),#0d0b17e6 19%,#0b0c15 73%,#11121e)}
+.fm-hud .fm-av{isolation:isolate;background:linear-gradient(130deg,#44394a,#100e1b 75%);border-radius:8px}
+.fm .fm-hud .fm-av img{height:calc(100% - 24px);object-position:50% 29%;border-radius:5px 5px 1px 1px}
+.fm .fm-hud .fm-av b.nm{height:21px;line-height:21px;padding:0;font-size:13px;color:#fff0ce;bottom:2px;background:linear-gradient(180deg,#342b37,#171320);border-radius:0 0 6px 6px}
+.fm .fm-hud .fm-av s{height:3px;left:4px;right:4px;bottom:23px;z-index:1;overflow:hidden;background:#150f1a;box-shadow:0 0 0 1px #0c0a12cc}
+.fm .fm-hud .fm-av s:after{background:linear-gradient(90deg,#57cb99,#bef7aa)}
+.fm .fm-hud .fm-av i{bottom:-10px;height:6px;left:2px;right:2px;border-radius:2px;background:#393441}
+.fm .fm-hud .fm-av.full{box-shadow:inset 0 0 0 2px #fff0ab,0 0 12px #fcc55880,0 4px 8px #090610}
+.fm .fm-hud .fm-av.full em{bottom:2px;left:2px;right:2px;height:21px;line-height:21px;font-size:13px;text-shadow:0 1px 0 #fff9d4;color:#3b230f;background:linear-gradient(175deg,#fff4c4,#f7cf72 67%,#ca8d35)}
+.fm .fm-hud .fm-av .el92.tl{top:1px;left:1px;box-shadow:0 1px 3px #0a0814b3}
+.fm .fm-hud .fm-av.dead{filter:grayscale(1) brightness(.64)}
+.fm .fm-hrow{position:relative}
+.fm .fm-hrow:before,.fm .fm-hrow:after{content:"";position:absolute;pointer-events:none}
+.fm .fm-hrow:before{top:50%;left:34%;right:34%;height:1px;background:linear-gradient(90deg,transparent,#bf9b61,transparent)}
+.fm .fm-hrow:after{left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%) rotate(45deg);background:#edcc87;box-shadow:0 0 0 2px #171220,0 0 0 3px #a0814e,inset 0 0 0 2px #171220}
+@container (max-height:700px){.fm .fm-hrow{position:absolute}.fm .fm-hud{background:linear-gradient(180deg,#09071488,#100e1ae6 24%,#0a0a14)}}
+.fm>.fm-order i.now:after{content:"";position:absolute;width:7px;height:7px;top:-4px;left:50%;transform:translateX(-50%) rotate(45deg);background:#fff6be;box-shadow:0 0 0 1px #725339,0 1px 3px #000}
+.fm>.fm-order i.foe.now{--rc:243,103,94;box-shadow:inset 0 0 0 3px rgb(var(--rc)),0 0 0 1px #ffd887,0 0 10px rgba(227,88,64,.65)}
+.fm>.fm-order i.fig img{transform:scale(1.1);transform-origin:50% 28%}
+.fm>.fm-order i.now{filter:none}
+.fm>.fm-order i>span{background:radial-gradient(ellipse at 50% 95%,rgba(var(--rc),.25),transparent 74%)}
+.fm:not(.fm-dep)>.fm-banner:not(.chainb){isolation:isolate;top:36%;font:900 clamp(24px,7.5cqw,55px)/1.7 var(--fm-serif);letter-spacing:.16em;text-indent:.16em;color:#fff2c3;text-shadow:0 1px 0 #653d18,0 2px 5px #0a0515}
+.fm>.fm-banner:not(.chainb):before,.fm>.fm-banner:not(.chainb):after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.fm>.fm-banner:not(.chainb):before{background:linear-gradient(90deg,transparent,#0d091be8 23%,#241929f5 50%,#0d091be8 77%,transparent);transform:skewY(-2deg)}
+.fm>.fm-banner:not(.chainb):after{background:linear-gradient(90deg,transparent,#ce994e 25%,#ffedba 50%,#ce994e 75%,transparent) top/100% 1px no-repeat,linear-gradient(90deg,transparent,#edc575,transparent) bottom/100% 1px no-repeat;transform:skewY(-2deg)}
+@media (prefers-reduced-motion:reduce){.fm>.fm-banner.on:not(.stay){animation:fmFade142 1.1s linear forwards}}
+@keyframes fmFade142{0%,78%{opacity:1}100%{opacity:0}}
+
 `;
 export const DF128_CSS = `
 .df{--dfsat:calc(var(--df-sat) / var(--dfz,1));background:#1A1622}.df>canvas{background:#1A1622!important}   /* 入守線：畫布未畫第一格之前唔好露出淺色底（閃白） */

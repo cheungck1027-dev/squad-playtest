@@ -46,8 +46,9 @@ const sums = new Map();
 function free() { let s = null; for (const q of nums) { if (!q.on) { s = q; break; } if (!s || q.seq < s.seq) s = q; } return s; }
 function put(x, y, text, kind, el, key, ec, wait = 0) { const s = free(); Object.assign(s, { on: true, seq: ++numSeq, sum: null, val: 0, mark: '', x, y, text, kind, label: '', life: -wait, el, key, born: numClock + wait, ec, total: false, mergeAt: null }); return s; }
 function number(x, y, text, { kind = 'dmg', key = null, label = '', delay = 0, el = 0, sum = null, add = 0, mark = '', last = false, ec = null } = {}) {
+if (o.big?.() && o.project) ({ x, y } = o.project(x, y));
 if (sum && o.big?.()) {
-const K = o.numK?.() ?? 1; let st = sums.get(sum); if (!st) { sums.set(sum, st = { tot: 0, crit: false, n: 0, x, y, kind }); const probe = { x, y, text: String(add), kind, life: 0, key }; numStack(probe); st.y = probe.y; }
+const K = o.numK?.() ?? 1; let st = sums.get(sum); if (!st) { sums.set(sum, st = { tot: 0, crit: false, n: 0, x, y, kind }); const probe = { x, y, text: String(add), kind, life: 0, key, el }; numStack(probe); st.y = probe.y; }
 st.tot += add; if (kind === 'crit') st.crit = true; if (kind === 'shield' && st.kind !== 'shield') {  } else if (kind !== 'crit') st.kind = kind;
 const q = put(st.x, st.y - st.n * NUM133.dy * K, String(add), kind, el, key, ec); numStack(q); q.sum = sum; st.n++;
 if (last) { for (const p of nums) if (p.on && p.sum === sum) p.mergeAt = numClock; const t = put(st.x, st.y - (st.n - 1) * NUM133.dy * K * 0.5, String(st.tot), st.crit ? 'crit' : st.kind, el, null, ec, NUM133.merge); t.total = true; numStack(t, sum); sums.delete(sum); }
@@ -65,14 +66,27 @@ s.ec = ec; s.total = false; s.mergeAt = null; s.on = true; s.seq = ++numSeq; s.s
 if (o.big?.()) numStack(s);
 else for (let i = 0; i < NUM_MERGE.push && numHit(s); i++) s.y -= NUM.dy;
 }
-const numW = (q) => q.text.length * (o.big?.() ? numH(q) : q.kind === 'crit' ? NUM.crit : NUM.size) * 0.62;
+const badgeSize = (q) => Math.round(Math.max(12, numH(q) * (q.kind === 'crit' ? .42 : .51)));
+const numW = (q) => {
+if (!o.big?.()) return q.text.length * (q.kind === 'crit' ? NUM.crit : NUM.size) * .62;
+const glyphs = q.text.replace(/[^\x00-\x7f]/g, '00').length;
+const label = (q.kind === 'crit' ? 2 : 0) + (q.el > 0 ? 2 : 0);
+return Math.max(glyphs * numH(q) * .62, label * badgeSize(q) + (label > 2 ? 4 : 0));
+};
 const numY = (q) => q.y - (q.life > 0 ? (1 - (1 - Math.min(1, q.life / NUM.life)) ** 2) * NUM.rise * (o.big?.() ? o.numK?.() ?? 1 : 1) : 0);
 const numH = (q) => (q.kind === 'crit' ? NUM133.crit : q.kind === 'ult' ? NUM133.ult : ['heal', 'shield', 'energy'].includes(q.kind) ? NUM133.heal : NUM133.size) * (q.total ? NUM133.total : 1) * (o.numK?.() ?? 1);
+const numBoxH = (q) => numH(q) * (q.kind === 'crit' || q.el > 0 ? .94 : NUM_STACK.box) + (q.kind === 'crit' || q.el > 0 ? badgeSize(q) : 0);
 const numYat = (q, dt = 0) => { const t = q.life + dt, life = q.total ? NUM.life * 1.6 : NUM.life; return q.y - (t > 0 ? (1 - (1 - Math.min(1, t / life)) ** 2) * NUM.rise * (o.numK?.() ?? 1) : 0); };
 function numStack(s, own = null) {
-const K = o.numK?.() ?? 1, pad = NUM_STACK.pad * K, wait = Math.max(0, -s.life), hs = numH(s) * NUM_STACK.box, lifeOf = (q) => (q.total ? NUM.life * 1.6 : NUM.life), Ls = lifeOf(s);
+const K = o.numK?.() ?? 1, pad = NUM_STACK.pad * K, wait = Math.max(0, -s.life), hs = numBoxH(s), lifeOf = (q) => (q.total ? NUM.life * 1.6 : NUM.life), Ls = lifeOf(s);
 const up = (t) => (1 - (1 - Math.min(1, t / Ls)) ** 2) * NUM.rise * K;
-const floor = (o.numTop?.() ?? -1e9) + hs + pad; if (s.y < floor) s.y = floor;
+const area = o.numArea?.(), ceiling = area ? area.b - 4 * K : Infinity;
+const floor = area ? Math.min(ceiling, area.t + hs + NUM.rise * K + 5 * K) : (o.numTop?.() ?? -1e9) + hs + pad;
+if (area) {
+const half = Math.min((area.r - area.l) / 2, (numW(s) / 2 + 4 * K) * (s.total || s.kind === 'crit' ? NUM133.pop : 1));
+s.x = Math.max(area.l + half, Math.min(area.r - half, s.x));
+}
+s.y = Math.max(floor, Math.min(ceiling, s.y));
 const y0 = s.y;
 const pass = (dir) => {
 for (let i = 0; i < NUM_STACK.tries; i++) {
@@ -80,12 +94,12 @@ let lim = null;
 for (const q of nums) {
 if (q === s || !q.on || (own && q.sum === own)) continue; if (Math.abs(q.x - s.x) >= (numW(q) + numW(s)) / 2 + NUM_STACK.gapX * K) continue;
 const rem = lifeOf(q) - NUM.fade * NUM_STACK.faded - (q.life + wait); if (rem <= 0) continue;
-const T = Math.min(rem, Ls), hq = numH(q) * NUM_STACK.box; let hit = false, need = dir < 0 ? Infinity : -Infinity;
+const T = Math.min(rem, Ls), hq = numBoxH(q); let hit = false, need = dir < 0 ? Infinity : -Infinity;
 for (let k = 0; k <= NUM_STACK.steps; k++) { const t = T * k / NUM_STACK.steps, yq = numYat(q, wait + t), ys = s.y - up(t); if (ys - hs < yq + pad && yq - hq - pad < ys) hit = true; need = dir < 0 ? Math.min(need, yq - hq + up(t) - pad) : Math.max(need, yq + up(t) + hs + pad); }
 if (hit) lim = lim === null ? need : dir < 0 ? Math.min(lim, need) : Math.max(lim, need);
 }
 if (lim === null) return true;
-if (dir < 0 && lim - 0.5 < floor) return false;
+if (dir < 0 ? lim - 0.5 < floor : lim + 0.5 > ceiling) return false;
 s.y = lim + 0.5 * dir;
 }
 return false;
@@ -94,7 +108,7 @@ if (!pass(-1)) { s.y = Math.max(y0, floor); if (!pass(1)) {  } }
 }
 const numLine = () => NUM133.size * (o.numK?.() ?? 1) * NUM_STACK.line;
 function numHit(s, all = false) { const ys = numY(s), lh = all ? numLine() * 0.98 : NUM.size * 0.95; for (const q of nums) { if (q === s || !q.on || (!all && q.key != null && q.key === s.key)) continue; if (Math.abs(q.x - s.x) < (numW(q) + numW(s)) / 2 + (all ? NUM_STACK.gapX * (o.numK?.() ?? 1) : 0) && Math.abs(numY(q) - ys) < lh) return true; } return false; }
-const numBoxes = () => nums.filter((q) => q.on && q.life >= 0).map((q) => { const w = numW(q), h = o.big?.() ? numH(q) : NUM.size, y = o.big?.() ? numYat(q) : numY(q); return { l: q.x - w / 2, r: q.x + w / 2, t: y - h * NUM_STACK.box, b: y, key: q.key, text: q.text, kind: q.kind, part: !!q.sum && !q.total, total: !!q.total, merging: q.mergeAt != null, alpha: (() => { const life = q.total ? NUM.life * 1.6 : NUM.life; return +Math.max(0, Math.min(1, (life - q.life) / NUM.fade)).toFixed(2); })() }; });
+const numBoxes = () => nums.filter((q) => q.on && q.life >= 0).map((q) => { const w = numW(q), h = o.big?.() ? numBoxH(q) : NUM.size * NUM_STACK.box, y = o.big?.() ? numYat(q) : numY(q); return { l: q.x - w / 2, r: q.x + w / 2, t: y - h, b: y, seq: q.seq, key: q.key, text: q.text, kind: q.kind, part: !!q.sum && !q.total, total: !!q.total, merging: q.mergeAt != null, alpha: (() => { const life = q.total ? NUM.life * 1.6 : NUM.life; return +Math.max(0, Math.min(1, (life - q.life) / NUM.fade)).toFixed(2); })() }; });
 function shake(pow, dur) { if (o.shake && !o.shake()) return; if (pow >= shakePow * (shakeT / (shakeDur || 1))) { shakePow = pow; shakeDur = dur; shakeT = dur; } }
 function hitStop(sec) { stopT = Math.max(stopT, sec); }
 function push(x, y, k = 0.07, dur = 0.3) { if (o.shake && !o.shake()) k *= 0.5; cam = { x, y, k, t: 0, dur }; }
@@ -167,14 +181,24 @@ const base = crit ? NUM133.crit : n.kind === 'ult' ? NUM133.ult : ['heal', 'shie
 const pt = n.total || crit ? NUM133.popT : 0.06, pop = t < pt ? (n.total || crit ? NUM133.pop - (NUM133.pop - 1) * (1 - (1 - t / pt) ** 2) : 0.75 + 0.25 * (t / pt)) : 1;
 g.save(); g.translate(n.x, n.y - (1 - (1 - p) ** 2) * NUM.rise * K); g.scale(pop, pop); g.globalAlpha = a;
 if (crit && t < 0.22) drawBurst(g, fs, t / 0.22);
-g.font = `${crit ? 'italic ' : ''}900 ${Math.round(fs)}px "Noto Sans TC","PingFang TC",sans-serif`; g.lineWidth = Math.max(4, fs * 0.24); g.strokeStyle = n.kind === 'hurt' ? 'rgba(40,6,6,.92)' : '#1C1006'; g.strokeText(n.text, 0, 0);
+g.font = `${crit ? 'italic ' : ''}900 ${Math.round(fs)}px "Noto Sans TC","PingFang TC",sans-serif`; g.lineWidth = Math.max(3.3, fs * 0.18); g.strokeStyle = n.kind === 'hurt' ? 'rgba(40,6,6,.92)' : '#1C1006'; g.strokeText(n.text, 0, 0);
 let fill;
 if (n.kind === 'heal') fill = '#8BF09B'; else if (n.kind === 'shield') fill = '#9FD8FF'; else if (n.kind === 'energy') fill = '#CDB8FF'; else if (n.kind === 'hurt') fill = '#FFB0A0';
 else if (n.el > 0 && n.ec) fill = n.ec; else if (n.el < 0) fill = '#8FA6C8';
 else { const gr = g.createLinearGradient(0, -fs * 0.86, 0, 0); if (crit) { gr.addColorStop(0, '#FFF8D8'); gr.addColorStop(0.45, '#F6D271'); gr.addColorStop(1, '#C98A1E'); } else { gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.5, '#FFF0C2'); gr.addColorStop(1, '#E9B44C'); } fill = gr; }
 g.fillStyle = fill; g.fillText(n.text, 0, 0);
-if (crit) { const f2 = Math.round(Math.max(12, fs * 0.42)); g.font = `900 ${f2}px "Noto Sans TC",sans-serif`; g.lineWidth = Math.max(3, f2 * 0.3); g.strokeStyle = '#2A0A04'; g.strokeText(T_CRIT, 0, -fs * 0.9); g.fillStyle = '#FF6A3D'; g.fillText(T_CRIT, 0, -fs * 0.9); }
-if (n.el > 0 && t < 0.42) { const w = g.measureText(n.text).width, f3 = Math.round(Math.max(12, 11 * K)); g.font = `800 ${f3}px "Noto Sans TC",sans-serif`; g.textAlign = 'right'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(30,18,4,.9)'; g.strokeText(T_ADV, -w / 2 + 2, -fs * 0.78); g.fillStyle = n.ec ?? '#FFE27A'; g.fillText(T_ADV, -w / 2 + 2, -fs * 0.78); g.textAlign = 'center'; }
+const adv = n.el > 0 && t < .42;
+if (crit || adv) {
+const f = badgeSize(n), gap = (crit && adv) ? f + 2 : 0;
+g.font = `900 ${f}px "Noto Sans TC",sans-serif`;
+g.lineWidth = Math.max(3, f * .26); g.strokeStyle = '#24111a';
+const badge = (text, x, color) => {
+g.strokeText(text, x, -fs * .95);
+g.fillStyle = color; g.fillText(text, x, -fs * .95);
+};
+if (crit) badge(T_CRIT, gap, '#ffb578');
+if (adv) badge(T_ADV, -gap, n.ec ?? '#FFE27A');
+}
 g.restore();
 }
 function drawDim(g, W, H) { if (!dim) return; const p = dim.t / dim.dur, a = dim.a * (p < 0.2 ? p / 0.2 : p > 0.7 ? (1 - p) / 0.3 : 1); g.fillStyle = `rgba(8,4,16,${a})`; g.fillRect(0, 0, W, H); }
@@ -182,7 +206,7 @@ function sprite(g, name, x, y, w, h, alpha = 1, rot = 0, flip = false) {
 const im = sprites[name]; if (!im) return false;
 g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(alpha, 0.72) * lightK; if (inDraw) covAcc += Math.abs(w * h) * Math.min(alpha, 0.72); g.translate(x, y); if (flip) g.scale(-1, 1); g.rotate(rot); if (NATIVE_LEFT.has(name)) g.scale(-1, 1);   g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); return true;
 }
-function clear() { parts.length = 0; for (const n of nums) n.on = false; stacks.clear(); shakeT = 0; stopT = 0; cam = null; dim = null; }
+function clear() { parts.length = 0; for (const n of nums) n.on = false; stacks.clear(); sums.clear(); shakeT = 0; stopT = 0; cam = null; dim = null; }
 return { sparks, stars, slashHit, explode, ring, flash, rise, raw, number, shake, hitStop, push, darken, update, apply, draw, drawNums, numBoxes, drawDim, sprite, sprites, clear,
 stopped: () => stopT > 0, count: () => parts.length, cov: () => covLast, low, nums };
 }

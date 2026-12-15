@@ -15,7 +15,16 @@ const z = V.z(), fs = P.font * z, h = P.h * z, gem = P.gem * z, cut = P.cut * z,
 g.save(); g.font = `700 ${fs.toFixed(1)}px ${FONT}`;
 if (!cur.w) cur.w = Math.ceil(g.measureText(cur.text).width);
 const w = P.padX * z * 2 + gem + P.gap * z + cur.w, ar = V.area();
-const pos = platePlace({ cx: at.x, top: at.top - P.lift * z, w, h, area: { l: ar.l + P.edge * z, t: ar.t, r: ar.r - P.edge * z, b: ar.b }, bars: V.bars(), tip });
+cur.avoid ??= [];
+for (const n of V.numbers?.() ?? []) {
+if (n.alpha > .3 && !cur.avoid.some(a => a.seq === n.seq)) cur.avoid.push({ seq:n.seq, l:n.l, r:n.r, b:n.b, t:n.t - 28*z });
+}
+const args = { cx: at.x, top: at.top - P.lift * z, w, h, area: { l: ar.l + P.edge * z, t: ar.t, r: ar.r - P.edge * z, b: ar.b }, bars: V.bars(), tip };
+let pos = platePlace(args);
+if (cur.avoid.length && cur.avoid.some(n => pos.x < n.r && pos.x + w > n.l && pos.y < n.b && pos.y + h + tip > n.t)) {
+const other = platePlace({ ...args, bars: args.bars.concat(cur.avoid) });
+if (!other.hit) pos = other;
+}
 cur.box = { l: pos.x, t: pos.y, r: pos.x + w, b: pos.y + h + tip, hit: pos.hit, alpha: a.alpha, scale: a.scale, fs, text: cur.text, uid: cur.uid, id: cur.id, age: cur.t };
 const ox = pos.tipX, oy = pos.y + h + tip;
 g.translate(ox, oy); g.scale(a.scale, a.scale); g.translate(-ox, -oy); g.globalAlpha = a.alpha;

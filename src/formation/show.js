@@ -3,7 +3,7 @@ import { createLayers, lookOf } from '@ns/src/formation/show-fx.js';
 import { CHARS, table } from '@ns/src/data/characters/index.js';
 import { showIndex } from '@ns/src/formation/show-index.js';
 import { MOVE133 } from '@ns/src/formation/feel.js';
-import { FX_CAP } from '@ns/src/formation/hud133.js';
+import { FX_CAP, approachX, hitGroup, strikePath, streakPose } from '@ns/src/formation/hud133.js';
 import { tintOf } from '@ns/src/formation/tint.js';
 export const SHOW_TIME = { slow: 0.2, dim: 0.32, dimShort: 0.2, dimIn: 0.09, banIn: 0.12, banStay: 0.42, banStayShort: 0.26, banOut: 0.1, cross: 0.35, stop: 0.07, stopShort: 0.03, charge: 0.35, tele: 0.25, tail: 0.3, back: 0.16, ult: 2.2, ultStart: 0.15, ultCharge: 0.5, ultTele: 0.45, ultImpact: 0.9, ultHold: 0.05, ultHit: 0.75, ultNums: 0.055, ultStay: 0.3, ultOut: 0.2, totalStay: 0.45, decal: 1.5, ultDecal: 2.5 };
 export const LITE = { cut: 0.35, total: 0.9, hitFreeze: 0.04 };
@@ -151,8 +151,8 @@ const ghosts = Array.from({ length: MOVE.ghostCap }, () => ({ on: false, cv: nul
 function moveStart(u, t, kind, at = null) {
 const me = V.body(u), tb = at ? { x: at.x, y: at.y, h: me.h } : V.body(t), d = Math.sign(tb.x - me.x) || u.facing || 1, blink = kind === 'blink';
 const half = (x, b) => b.h * (x.side === 'enemy' ? 0.5 : 0.3), need = (at ? V.geo().colW * 0.6 : half(t, tb)) + half(u, me) + 6;
-let dx = blink ? tb.x + d * need - me.x : tb.x - d * Math.max(MOVE.front * 0.6, need) - me.x; if (!blink && dx * d < 0) dx = 0;
-const m = { u, blink, dx, dy: at ? tb.y - me.y : (tb.y + tb.h * 0.45) - (me.y + me.h * 0.45), phase: 'wait', t: 0, n: 0, left: null, max: 0.9 }; moves.set(u.uid, m); return m;
+const { dx, flip } = approachX(me.x, tb.x, blink ? need : Math.max(MOVE.front * .6, need), blink, V.limits?.(u), u.facing);
+const m = { u, blink, flip, dx, dy: at ? tb.y - me.y : (tb.y + tb.h * 0.45) - (me.y + me.h * 0.45), phase: 'wait', t: 0, n: 0, left: null, max: 0.9 }; moves.set(u.uid, m); return m;
 }
 function ultMove(u, t, at = null, blink = false) {
 if (!on || !u || (!t && !at) || V.calm() || !MELEE.includes(u.id)) return false;
@@ -172,7 +172,7 @@ for (const [uid, m] of moves) {
 m.t += rdt;
 if (m.phase === 'wait') { if (m.t > 1.5) moves.delete(uid); }
 else if (m.phase === 'out') {
-if (!m.blink) while (m.n < MOVE.ghosts && m.t >= (m.n + 1) * MOVE.ghostGap) { const p = ease(((m.n + 1) * MOVE.ghostGap) / MOVE.dash); ghost(m.u, m.dx * p, m.dy * p); m.n++; }
+if (!m.blink && !V.low?.()) while (m.n < MOVE.ghosts && m.t >= (m.n + 1) * MOVE.ghostGap) { const p = ease(((m.n + 1) * MOVE.ghostGap) / MOVE.dash); ghost(m.u, m.dx * p, m.dy * p); m.n++; }
 if (m.t >= MOVE.dash) { m.phase = 'stay'; m.t = 0; }
 } else if (m.phase === 'stay') { if (m.left !== null) { m.left -= rdt; if (m.left <= 0) { m.phase = 'back'; m.t = 0; } } else if (m.t > (m.max ?? 0.9)) { m.phase = 'back'; m.t = 0; } }
 else if (m.t >= MOVE.jump) moves.delete(uid);
@@ -219,7 +219,7 @@ return true;
 function lungeAt(st) { if (!st.prev) return { vx: st.vx, vy: st.vy }; const p = ease(clamp((st.t - st.prev.at) / RETARGET)); return { vx: st.prev.vx + (st.vx - st.prev.vx) * p, vy: st.prev.vy + (st.vy - st.prev.vy) * p }; }
 function offset(u) {
 if (!on) return null;
-const m = moves.get(u.uid), o = OFF; o.dx = o.dy = o.lift = o.lean = 0; o.alpha = 1; o.flip = false;
+const m = moves.get(u.uid), o = OFF; o.dx = o.dy = o.lift = o.lean = 0; o.alpha = 1; o.flip = false; o.sq = 1;
 if (!m) {
 const s = steps.get(u.uid); if (!s?.on) return null; o.sq = 1;
 if (s.t < s.d) { if (s.kind !== 'lunge' || V.low?.()) return null; const w = clamp((s.t - (s.d - MOVE133.wind)) / MOVE133.wind); if (w <= 0) return null; o.sq = 1 - (1 - MOVE133.squash) * ease(w); return o; }
@@ -231,9 +231,9 @@ const v = s.kind === 'lunge' ? lungeAt(s) : s; o.dx = v.vx * k; o.dy = v.vy * k;
 }
 if (m.phase === 'wait') return null;
 if (m.phase === 'out') {
-if (m.blink) { const h = MOVE.dash * 0.55; if (m.t < h) o.alpha = 1 - m.t / h; else { o.dx = m.dx; o.dy = m.dy; o.alpha = clamp((m.t - h) / (MOVE.dash - h)); o.flip = true; } }
-else { const p = ease(m.t / MOVE.dash); o.dx = m.dx * p; o.dy = m.dy * p; }
-} else if (m.phase === 'stay') { o.dx = m.dx; o.dy = m.dy; o.flip = m.blink; }
+if (m.blink) { const h = MOVE.dash * 0.55; if (m.t < h) o.alpha = 1 - m.t / h; else { o.dx = m.dx; o.dy = m.dy; o.alpha = clamp((m.t - h) / (MOVE.dash - h)); o.flip = m.flip; } }
+else { o.flip = m.flip; const p = ease(m.t / MOVE.dash); o.dx = m.dx * p; o.dy = m.dy * p; }
+} else if (m.phase === 'stay') { o.dx = m.dx; o.dy = m.dy; o.flip = m.flip; }
 else { const p = clamp(m.t / MOVE.jump); o.dx = m.dx * (1 - p); o.dy = m.dy * (1 - p); o.lift = MOVE.lift * 4 * p * (1 - p); }
 return o;
 }
@@ -249,7 +249,7 @@ function banner(u, name) { V.plate?.(u, name); }
 const quad = (x0, y0, x1, y1) => { const a = Math.max(0, Math.min(x0, x1)) - 0.5, b = Math.min(BOARD.cols - 1, Math.max(x0, x1)) + 0.5, c = Math.max(0, Math.min(y0, y1)) - 0.5, d = Math.min(BOARD.rows - 1, Math.max(y0, y1)) + 0.5; return [[a, c], [b, c], [b, d], [a, d]].map(([gx, gy]) => { const q = V.proj(gx, gy); return [q.x, q.y]; }); };
 const ringAt = (gx, gy, cells) => { const q = V.proj(gx, gy), rx = V.geo().colW * q.k * cells; return { x: q.x, y: q.y, rx, ry: rx * 0.42 }; };
 const edge = (dir) => (dir > 0 ? BOARD.cols - 1 : 0);
-const centre = (us) => { const bs = us.map((x) => V.body(x)); return { x: bs.reduce((m, q) => m + q.x, 0) / bs.length, y: bs.reduce((m, q) => m + q.y, 0) / bs.length }; };
+const centre = (us) => { const bs = us.map((x) => V.visible(x)); return { x: bs.reduce((m, q) => m + q.x, 0) / bs.length, y: bs.reduce((m, q) => m + q.y, 0) / bs.length }; };
 function shapeOf(u, t, kind, dir) {
 if (!t) return {};
 if (kind === 'row') return { polys: [quad(u.x + dir, u.y, edge(dir), u.y)] };
@@ -258,10 +258,14 @@ if (kind === 'sweep') return { polys: [quad(u.x, u.y - 1, u.x + dir, u.y + 1)] }
 return { rings: [ringAt(t.x, t.y, kind === 'cleave' ? 1.4 : kind === 'burst' ? 1.9 : 0.6)] };
 }
 function placeOf(u, t, kind, dir) {
-const W = V.W(), b = V.body(t ?? u), me = V.body(u), flip = dir < 0;
+const W = V.W(), b = V.body(t ?? u), flip = dir < 0;
 const cap = V.geo().colW * FX_CAP.skill;
 if (kind === 'blink') return { x: b.x, y: b.y, w: Math.min(W * 1.08, cap), gain: 1.5, flip };
-if (kind === 'pierce') { const xs = me.x, F2 = V.foes(u).filter((x) => x.y === t.y).map((x) => V.body(x).x), far = F2.length ? (dir > 0 ? Math.max(...F2) : Math.min(...F2)) : b.x, w = Math.max(V.geo().colW * 1.5, Math.abs(far - xs) + V.geo().colW * 0.5); return { x: xs + dir * w / 2, y: b.y, w, flip }; }
+if (kind === 'pierce') {
+const from = V.tip(u, 'skill'), row = V.foes(u).filter(x => x.y === t.y).map(V.body);
+const far = row.reduce((p,q) => (q.x-p.x)*dir > 0 ? q : p, b);
+return streakPose(from, far, .88, cap);
+}
 if (kind === 'mend') return { x: b.x, y: b.y, w: Math.min(b.h * 2.4, W * FX_W, cap), dark: false };
 const F = V.foes(u), near = (r) => F.filter((x) => Math.hypot(x.x - t.x, x.y - t.y) <= r + 0.45), ahead = (x) => (x.x - u.x) * dir;
 const list = kind === 'row' ? F.filter((x) => x.y === u.y && ahead(x) > 0) : kind === 'sweep' ? F.filter((x) => ahead(x) >= 0 && ahead(x) <= 1 && Math.abs(x.y - u.y) <= 1) : kind === 'cleave' ? near(1) : kind === 'burst' ? near(1.5) : [t];
@@ -277,10 +281,11 @@ if (a) { const A = actOf(a.M, act); if (A) { const fps = fpsOf(a, A), at = A.imp
 sk = { caster: u.uid, id: u.id, target: t?.uid ?? null, t: 0, lead, K, hitRule: actT() + e.impact, hitAt: null, short, heal, n: 0, focus: new Set([u.uid, t?.uid]), kind: e.kind, mv, hold: 0, paused: false, fx: null, tl: null, go: null, cam: false };
 const pl = t ? placeOf(u, t, e.kind, dir) : null;
 if (t && MELEE.includes(u.id) && !V.calm()) sk.go = moveStart(u, t, e.kind, pl?.follow && AREA.includes(e.kind) ? { x: pl.x, y: pl.y } : null);
+if (pl && sk.go) pl.flip = (dir < 0) !== sk.go.flip;
 L.drop('board'); L.prepare(key); L.prepareDecal(u.id);
-if (!short) { const tp = V.tip(u), b = V.body(u); L.charge(mv, u.id, tp.x, tp.y, b.h * 0.95, Math.min(SHOW_TIME.charge, lead)); }
+if (!short) { const tp = V.tip(u, 'skill'), b = V.body(u); L.charge(mv, u.id, tp.x, tp.y, b.h * 0.95, Math.min(SHOW_TIME.charge, lead)); }
 sk.tl = L.tele({ ...shapeOf(u, t, e.kind, dir), dir, color: heal ? '150,255,180' : lookOf(u.id).c, from: L.st + (short || fixed ? 0 : SHOW_TIME.tele), hitAt: L.st + lead });
-if (t && L.has(key)) sk.fx = L.play(key, { hitAt: L.st + lead, cap: SHOW_OF[u.id]?.skillCap ?? LIGHT.fx, ...pl });
+if (t && L.has(key)) sk.fx = L.play(key, { hitAt: L.st + lead, comp: 'screen', cap: Math.min(.81, SHOW_OF[u.id]?.skillCap ?? LIGHT.fx), ...pl });
 banner(u, T.skillName[u.id] ?? ''); V.sfx?.('burst_ready');
 return true;
 }
@@ -294,7 +299,18 @@ if (sk) { sk.hitAt ??= sk.t; for (const x of hit) sk.focus.add(x.h.id); if (sk.t
 let fxOk = false;
 if (sk?.fx && !nth) {
 fxOk = L.ready(sk.fx.key);
-if (fxOk) { sk.fx.hitAt = L.st; const foes = hit.filter((x) => !x.h.heal); if (sk.fx.follow && foes.length) { const c = centre(foes.map((x) => x.u)); sk.fx.x = c.x; sk.fx.y = c.y; } } else { L.plays.splice(L.plays.indexOf(sk.fx), 1); sk.fx = null; }
+if (fxOk) {
+sk.fx.hitAt = L.st;
+const foes = hit.filter(x => x.u.side !== by?.side);
+if (sk.fx.follow && foes.length) {
+const c = centre(foes.map((x) => x.u));
+sk.fx.x = c.x; sk.fx.y = c.y;
+}
+if (main && by && ['blink','bash','sweep'].includes(sk.kind)) {
+const a = strikePath(V.visible(by), V.visible(main.u), by.facing);
+sk.fx.flip = a.flip; sk.fx.rot = a.rot;
+}
+} else { const i = L.plays.indexOf(sk.fx); if (i >= 0) L.plays.splice(i, 1); sk.fx = null; }
 } else if (nth && sk?.fx) fxOk = true;
 const big = by && FX.sprites[`show-${by.id}-skill`] ? `show-${by.id}-skill` : 'show-cross';
 if (main && heal) {
@@ -308,9 +324,9 @@ if (!fxOk) FX.raw({ kind: 'draw', max: SHOW_TIME.cross, fn: (g, k) => { const s 
 if (!fxOk) FX.flash(b.x, b.y, w * (nth ? 0.3 : 0.45) * LIGHT.core, '255,246,220', 0.2);
 if (!nth) {
 if (!fxOk) FX.ring(b.x, fy, colW * 2.3, '255,255,255', { max: 0.42, width: 5, sq: 0.38, alpha: LIGHT.ring });
-L.burst(mv, id, b.x, b.y, b.h * 0.5, 26);
+L.burst(mv, id, b.x, b.y, b.h * 0.42, 13);
 const m = sk?.fx && sk.kind !== 'blink' && sk.kind !== 'bash' ? { x: sk.fx.follow ? sk.fx.x : b.x, w: colW * 2.8 } : { x: b.x, w: colW * 1.9 };
-if (fxOk) L.mark(id, m.x, fy, Math.min(m.w, colW * FX_CAP.skill), SHOW_TIME.decal);
+if (fxOk && !V.low?.()) L.mark(id, m.x, fy, Math.min(m.w, colW * 1.8), SHOW_TIME.decal * .58);
 } else if (!fxOk) FX.ring(b.x, fy, colW * 1.1, '255,255,255', { max: 0.25, width: 3, sq: 0.38, alpha: LIGHT.ring });
 }
 for (const x of hit) {
@@ -318,7 +334,7 @@ if (x.h.heal) continue;
 const b = V.body(x.u), s = b.h * 1.05;
 if (!nth && !fxOk && SHOW_OF[by?.id]?.feather) FX.raw({ kind: 'draw', max: 0.3, fn: (g, k) => FX.sprite(g, 'show-feather-burst', b.x, b.y, s * (0.6 + 0.6 * k), s * (0.6 + 0.6 * k), (1 - k) * 0.6) });
 L.sparks(mv, id, b.x, b.y, b.h * 0.22, 4);
-if (!x.h.killed) V.push(x.h.id, by ? (x.u.x >= by.x ? 1 : -1) : 1, nth ? 0.2 : 0.5);
+if (!V.fixed() && !x.h.killed && by) V.push(x.h.id, strikePath(V.visible(by), V.visible(x.u), by.facing).away, nth ? .2 : .5);
 }
 if (heal) return;
 FX.shake(nth ? MOVE.shake * 0.5 : MOVE.shake, MOVE.shakeT);
@@ -336,18 +352,32 @@ ul.t += rdt; const a = state(ul.u); if (a) tick(a, rdt);
 if (ul.wantFx && (L.ready(ul.wantFx.key) || ul.t - ul.wantFx.t > 0.3)) { if (L.ready(ul.wantFx.key)) L.play(ul.wantFx.key, { ...ul.wantFx.p, hitAt: L.st }); ul.wantFx = null; }
 if (ul.t >= ul.D) { const a2 = state(ul.u); if (a2) idle(a2); ul = null; }
 }
-function liteHit() {
-if (!ul?.lite || ul.impacted || !ul.fxOk) return; {
+function liteHit(e) {
+if (!ul?.lite || !ul.fxOk) return;
+const u = ul.u, hit = hitGroup(e.hits, V.unitOf, V.visible, u, ul.ally);
+if (!hit) return;
+const origin = V.visible(u), W = V.W(), cell = V.geo().colW;
+if (e.kind === 'rain') V.ray(u, hit, 'ult');
+if (ul.impacted) return;
 ul.impacted = true; FX.shake(MOVE.shake, MOVE.shakeT);
-const us = (ul.ally ? V.mates(ul.u) : V.foes(ul.u)).map((x) => V.body(x)), W = V.W(), H = V.H();
-const c = us.length ? { x: us.reduce((m, b) => m + b.x, 0) / us.length, y: us.reduce((m, b) => m + b.y, 0) / us.length } : { x: W * 0.72, y: H * 0.55 };
-const key = `${ul.u.id}-ult`, p = { space: 'board', x: c.x, y: c.y, w: W * 1.15, cap: BOARD_ULT.cap, comp: BOARD_ULT.comp, flip: ul.ally ? false : (ul.u.facing || 1) < 0, ...(SHOW_OF[ul.u.id]?.boardFx ?? {}) };
+const key = `${u.id}-ult`;
+const path = strikePath(origin, hit, u.facing);
+const w = Math.min(W * .96, Math.max(cell * 2.3, hit.h * 1.48 + hit.spread * 1.45));
+const p = { space: 'board', x: hit.x, y: hit.y, w, cap: BOARD_ULT.cap, comp: BOARD_ULT.comp, flip: !ul.ally && path.flip, ...SHOW_OF[u.id]?.boardFx };
+if (e.kind === 'pierce') {
+const from = V.tip(u, 'ult');
+const far = hit.points.reduce((a,b) => Math.abs(a.x-from.x) > Math.abs(b.x-from.x) ? a : b);
+Object.assign(p, streakPose(from, far, .82, W * .96, Math.PI / 4));
+} else if (e.kind === 'fan') {
+p.rot = path.rot;
+} else if (e.kind === 'rain') {
+p.w = Math.min(W * .54, hit.h * 1.32);
+}
 if (L.ready(key)) L.play(key, { ...p, hitAt: L.st }); else ul.wantFx = { key, p, t: ul.t };
-L.burst(ul.mv, ul.u.id, c.x, c.y, W * 0.25, 24);
-if (us.length) L.mark(ul.u.id, c.x, c.y + H * 0.06, V.geo().colW * 3.2, SHOW_TIME.decal);
+L.burst(ul.mv, u.id, hit.x, hit.y, Math.min(w*.22, hit.h*.46), 15);
+if (!V.low?.()) L.mark(u.id, hit.x, hit.y + hit.h * .43, Math.min(w,cell * 2.3), SHOW_TIME.decal * .72);
 }
-}
-function ultHit(e) { if (ul?.lite && e.id === ul.u.uid) liteHit(); return false; }
+function ultHit(e) { if (ul?.lite && e.id === ul.u.uid) liteHit(e); return false; }
 function sweep(age) { for (const M of Object.values(sheets)) for (const A of Object.values(M.actions)) if ((A.im || A.busy) && !A.keep && clock - (A.wantAt ?? 0) >= age) { let used = false; for (const st of states.values()) if (st.A === A) { used = true; A.wantAt = clock; break; } if (!used) { if (A.busy) A.busy.then(() => { let u2 = false; for (const st of states.values()) if (st.A === A) u2 = true; if (!u2) release(A); }); else release(A); } } }
 function frame(rdt, dt) {
 clock += dt;
@@ -372,6 +402,7 @@ function begin(flag, ids = []) { on = !!flag; reset(); for (const [id, M] of Obj
 function reset() { for (const M of Object.values(sheets)) for (const A of Object.values(M.actions)) release(A); states.clear(); L.clear(); sk = null; ul = null; cam = null; moves.clear(); steps.clear(); for (const s of ghosts) { s.on = false; if (s.cv) s.cv.width = s.cv.height = 0; s.cv = null; } }
 return {
 load, loadStills, still, hasStill: (u) => !!stills[u.id] && !!index?.stills?.[u.id], begin, reset, frame, update, prepare, memory, memoryList, canUlt: (id) => !!sheets[id] && V.cutin(), attack, skill, skillHit, hitSpark, ultHit, onHit, win, draw, overlay, ground: (G) => { if (on) { L.drawGround(G, 'board'); drawGhosts(G); } }, offset, lunge, stepFwd, retarget, ultMove, ultMoveHit, ultPrep, ultHitFx, camera, top: (G) => { if (on) L.drawTop(G, 'board', FX.cov?.() ?? 0); },  layers: L,
+hasUltAtlas: u => !!(ul?.lite && ul.u === u && ul.fxOk),
 get on() { return on; }, has: (u) => !!(on && sheets[u.id]?.actions.idle.im), sheets,
 timeK() {  if (!sk || sk.short || V.fixed()) return 1; const e = skEnd(); return sk.t < e ? SHOW_TIME.slow : SHOW_TIME.slow + (1 - SHOW_TIME.slow) * clamp((sk.t - e) / SHOW_TIME.back); },
 dim() { if (!sk) return 0; const e = skEnd(); return (sk.short ? SHOW_TIME.dimShort : SHOW_TIME.dim) * clamp(sk.t / SHOW_TIME.dimIn) * (sk.t < e ? 1 : 1 - clamp((sk.t - e) / SHOW_TIME.back)); },

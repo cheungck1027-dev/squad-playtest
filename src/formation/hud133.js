@@ -74,5 +74,33 @@ export const hitSide = (fromX, toX, width, k = 0.25) => (fromX < toX ? -1 : from
 export const FX_CAP = { hit: 1.2, skill: 2.5 };
 export const capHit = (size, targetH) => Math.min(size, targetH * FX_CAP.hit);
 export const capSkill = (w, colW) => Math.min(w, colW * FX_CAP.skill);
+export function strikePath(from, to, facing = 1) {
+const dx = to.x - from.x, dy = to.y - from.y, length = Math.hypot(dx, dy);
+const away = Math.sign(dx) || Math.sign(facing) || 1;
+const ux = length > 0.001 ? dx / length : away, uy = length > 0.001 ? dy / length : 0;
+const { rot } = aimOf(ux, uy);
+return { ux, uy, away, rot, flip: away < 0, length };
+}
+export function hitGroup(hits, unitOf, bodyOf, source, support) {
+const list = hits.map(h => unitOf(h.id)).filter(u => u && (u.side === source.side) === support);
+if (!list.length) return null;
+const points = list.map(bodyOf);
+const mid = key => points.reduce((sum,p) => sum + p[key], 0) / points.length;
+const x = mid('x'), y = mid('y'), h = Math.max(...points.map(p => p.h));
+const spread = Math.max(...points.map(p => Math.hypot(p.x - x, p.y - y)));
+return { x, y, h, spread, points };
+}
+export function streakPose(from, to, tip, maxWidth, nativeAngle = 0) {
+const a = strikePath(from, to), w = Math.min(maxWidth, Math.max(1, a.length / tip));
+const inset = (tip - .5) * w;
+return { x: to.x - a.ux * inset, y: to.y - a.uy * inset, w, flip: a.flip, rot: a.rot - nativeAngle };
+}
+export function approachX(origin, target, gap, blink, bounds, facing = 1) {
+const dir = Math.sign(target - origin) || Math.sign(facing) || 1;
+const behind = target + dir * gap, front = target - dir * gap;
+const valid = !bounds || (behind >= bounds.l && behind <= bounds.r);
+const x = blink && valid ? behind : (front - origin) * dir < 0 ? origin : front;
+return { dx: x - origin, flip: (target < x) !== (facing < 0) };
+}
 
 //# sourceURL=src/formation/hud133.js
