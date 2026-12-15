@@ -402,7 +402,7 @@ const barBoxes = [];
 const PL = createPlate({ z: uiZ, W: () => W, H: () => H, tier: () => tier,
 where: (uid) => { const d = drawn.get(uid); if (!d || d.t < time - 0.5) return null; const q = toScreen(d.x, d.y - d.h); return { x: q.x, top: q.y }; },
 bars: () => barBoxes, numbers: () => FX.numBoxes(), area: () => ({ l: 0, r: W, t: bandC?.edge?.t ?? H * 0.12, b: bandC?.bot ?? H }) });
-const UC = createCutin(root, { colorOf: (id) => o.colorOf?.(id), nameUrl: (id) => vfxUrl[`name-${id}`] ?? '' });
+const UC = createCutin(root, { low: lowQ, colorOf: (id) => o.colorOf?.(id), nameUrl: (id) => vfxUrl[`name-${id}`] ?? '' });
 const elColor = (u) => ELEMENTS[u?.el]?.color ?? '#F1D58E';
 const ultTitleOf = (u) => T.ultTitle[u.id] ?? T.ultName[u.cfg.ult.kind] ?? '';
 const ultModeOf = () => o.ultMode?.() ?? (o.cutin?.() === false ? 'lite' : 'first');
