@@ -707,12 +707,12 @@ if (opts.coachFocus && phase === 'fight' && s.fixed && s.t > 3 && !banUp() && !s
 paintChain();
 if (opts.weekly) { const W = Q('.fm-wdmg'); W.hidden = phase !== 'fight'; W.firstChild.textContent = T.wdmg; W.lastChild.textContent = formatCount(s.bossDmg ?? 0); }
 const left = timeLeft(s), clock = Q('.fm-clock');
-if (s.turn) { const n = Math.min(turnOf(s), turnLimit(s)), N = turnLimit(s), key = `${n}/${N}`; if (clock.dataset.k !== key) { clock.dataset.k = key; clock.innerHTML = `<b>${T.turnNo(n)}</b><small>${T.turnCap(N)}</small>`; } clock.classList.add('turn'); clock.classList.toggle('low', N - n < 1); }
+if (s.turn) { const n = Math.min(turnOf(s), turnLimit(s)), N = turnLimit(s), key = `${n}/${N}`; if (clock.dataset.k !== key) { clock.dataset.k = key; clock.innerHTML = `<b>${T.turnNo(n)}</b><small>${T.turnCap(N)}</small>`; } if (!clock.classList.contains('turn')) clock.classList.add('turn'); if (clock.classList.contains('low') !== (N - n < 1)) clock.classList.toggle('low', N - n < 1); }
 else { clock.classList.remove('turn'); delete clock.dataset.k; clock.textContent = `${Math.floor(Math.ceil(left) / 60)}:${String(Math.ceil(left) % 60).padStart(2, '0')}`; clock.classList.toggle('low', left <= 15); }
 paintOrder();
 const sum = (side) => s.units.filter((u) => u.side === side).reduce((a, u) => [a[0] + u.hp, a[1] + u.max], [0, 0]);
 const [mh, mm] = sum('hero'), [eh, em] = sum('enemy');
-const boss = s.units.find((u) => u.alive && u.side === 'enemy' && u.cfg.boss), bb = Q('.fm-boss'); bb.hidden = !boss || phase !== 'fight';
+const boss = s.units.find((u) => u.alive && u.side === 'enemy' && u.cfg.boss), bb = Q('.fm-boss'); { const hid = !boss || phase !== 'fight'; if (bb.hidden !== hid) bb.hidden = hid; }
 if (boss) { bb.querySelector('span').textContent = nameOf(boss); bb.querySelector('div').style.setProperty('--h', `${(boss.hp / boss.max) * 100}%`); }
 Q('.fm-bars .me').style.setProperty('--h', `${mm ? (mh / mm) * 100 : 0}%`); Q('.fm-bars .foe').style.setProperty('--h', `${em ? (eh / em) * 100 : 0}%`);
 for (const [uid, b] of avs) {
@@ -721,7 +721,7 @@ b.style.setProperty('--e', `${Math.round((u.energy / ENERGY.max) * 100)}%`); b.s
 b.classList.toggle('full', full && !s.autoUlt); b.classList.toggle('dead', !u.alive);
 if (full && !s.autoUlt && opts.coachUlt && !coached && !banUp()) { coached = true; coach(T.coachUlt, 'ult'); point(b); }
 }
-{ const b = Q('[data-auto]'), on = !!s.autoUlt, tx = on ? T.autoOn : T.auto; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); if (b.textContent !== tx) b.textContent = tx; }  Q('[data-speed]').textContent = T.speed(tier);
+{ const b = Q('[data-auto]'), on = !!s.autoUlt, tx = on ? T.autoOn : T.auto; if (b.classList.contains('on') !== on) b.classList.toggle('on', on); if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on)); if (b.textContent !== tx) b.textContent = tx; }  { const b = Q('[data-speed]'), tx = T.speed(tier); if (b.textContent !== tx) b.textContent = tx; }
 }
 const tip = (u, act = 'attack') => {
 const pp = posOf(u, acc), p = proj(pp.x, pp.y), h = heightOf(u, p.k), ua = uaOf(u), R = ua && rigOf(u.id), m = ua?.tip?.();
