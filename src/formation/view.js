@@ -83,8 +83,8 @@ export const FORM_CSS = `
 .fm-bars div::after{content:"";display:block;height:100%;width:var(--h,100%);transition:width .2s}
 .fm-bars .me::after{background:linear-gradient(90deg,#5FCB6E,#B8F08A)}.fm-bars .foe::after{background:linear-gradient(270deg,#E0564A,#FF9E7A);margin-left:auto}
 .fm-ults{display:flex;justify-content:center;gap:6px;padding-top:4px}
-.fm-av{--rc:184,160,224;position:relative;flex:none;width:min(17.5cqw,70px);aspect-ratio:3/4;border:0;padding:0;border-radius:9px;overflow:hidden;background:#2A2238;box-shadow:inset 0 0 0 2px rgb(var(--rc)),0 3px 8px rgba(10,5,20,.55);transition:transform .14s ease-out}
-.fm-av.ssr{--rc:232,196,120}.fm-av.r{--rc:143,180,224}
+.fm-av{--rc:197,140,255;position:relative;flex:none;width:min(17.5cqw,70px);aspect-ratio:3/4;border:0;padding:0;border-radius:9px;overflow:hidden;background:#2A2238;box-shadow:inset 0 0 0 2px rgb(var(--rc)),0 3px 8px rgba(10,5,20,.55);transition:transform .14s ease-out}
+.fm-av.ssr{--rc:246,213,122}.fm-av.r{--rc:126,167,216}   /* 2.79.24（156 二 1）：戰鬥頁頭像框同用全站稀有度色階 */
 .fm-av img{position:absolute;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 13px);border-radius:7px 7px 0 0;object-fit:cover;object-position:50% 14%;pointer-events:none}
 .fm-av s{position:absolute;left:2px;right:2px;bottom:8px;height:3px;background:rgba(0,0,0,.65);text-decoration:none}
 .fm-av s::after{content:"";position:absolute;inset:0;width:var(--h,100%);background:#8BE08B}
@@ -212,7 +212,7 @@ const FORM97_CSS = `
 .fm-deploy{margin:0 6px;border-top:0;border-radius:12px 12px 0 0;background:linear-gradient(180deg,rgba(34,26,40,.94),rgba(18,14,22,.97));box-shadow:inset 0 0 0 1px #C9A765,inset 0 0 0 3px rgba(18,14,22,.9),inset 0 0 0 4px rgba(201,167,101,.55),0 -4px 14px rgba(0,0,0,.45);padding-top:10px}
 .fm-bench{gap:8px;padding:4px 2px 6px}
 .fm-bench button.k12{width:clamp(58px,16.6cqw,96px);border-radius:7px;background:#18121e;box-shadow:inset 0 0 0 1.5px rgb(var(--rc,160,170,200)),0 2px 4px rgba(0,0,0,.5)}
-.fm-bench button.k12[data-rar=ssr]{--rc:222,186,116}.fm-bench button.k12[data-rar=sr]{--rc:184,160,224}.fm-bench button.k12[data-rar=r]{--rc:140,170,210}
+.fm-bench button.k12[data-rar=ssr]{--rc:246,213,122}.fm-bench button.k12[data-rar=sr]{--rc:197,140,255}.fm-bench button.k12[data-rar=r]{--rc:126,167,216}
 .fm-bench button.k12 img{aspect-ratio:3/4;object-position:50% 10%}
 .fm-bench button.k12 small{position:absolute;left:0;right:0;bottom:21px;padding:0;background:none;font-size:12px;text-shadow:0 1px 2px #000,0 0 4px #000}
 .fm-bench button.k12 .lv{position:absolute;left:0;right:0;bottom:10px;font:700 10px/1 var(--fm-sans);font-style:normal;color:#F1DFB5;text-shadow:0 1px 2px #000}
@@ -237,6 +237,17 @@ const FORM97_CSS = `
 .fm.fm-dep .fm-bench button.k12.on>.el92{opacity:1}
 .fm.fm-dep .fm-bench button.k12.on .ck{display:grid;place-items:center;left:auto;right:1px;top:1px;width:17px;height:17px;margin:0;border:0;border-radius:0 6px 0 6px;transform:none;filter:none;background:linear-gradient(150deg,#fffae4,#e4b75e);box-shadow:0 1px 3px #140606b8}
 .fm.fm-dep .fm-bench button.k12.on .ck:before{content:"";box-sizing:border-box;width:10px;height:6px;border-left:2px solid #392611;border-bottom:2px solid #392611;transform:translateY(-1px) rotate(-45deg)}
+.fm-info [data-pow] .ps{font-style:normal}
+/* 2.79.24（156 一 9）　佈陣頁戰力：我方一行、建議一行，標籤和數字各自對齊；提示句放左邊第二行 */
+.fm.fm-dep .fm-info [data-pow]{grid-area:1/2/3/3;align-self:start;display:grid;grid-template-columns:auto auto;justify-content:end;align-items:baseline;column-gap:6px;row-gap:1px;text-align:right;white-space:nowrap}
+.fm.fm-dep .fm-info [data-pow] .pw{display:contents}
+.fm.fm-dep .fm-info [data-pow] .ps{display:none}
+.fm.fm-dep .fm-info [data-pow] em{text-align:right;font-variant-numeric:tabular-nums}
+.fm.fm-dep .fm-info .fm-hint{grid-area:2/1/3/2}
+/* 2.79.24（156 一 9）　隊員小卡：已上陣＝外框發光加小勾；小勾移到頭像右下角，不再和右上角的屬性剋制箭頭疊在一起 */
+.fm.fm-dep .fm-bench button.k12.on{box-shadow:0 0 0 1.5px #F6E3B0,0 0 6px 1px rgba(246,213,122,.75)}
+.fm.fm-dep .fm-bench button.k12.on .ck{top:auto;bottom:calc(25% + 2px);right:2px;width:14px;height:14px;border-radius:50%}
+.fm.fm-dep .fm-bench button.k12.on .ck:before{width:8px;height:5px}
 .fm.fm-dep .fm-bench button.k12::after{border-radius:0 0 7px 7px;height:51%;background:linear-gradient(transparent,#110e1bea 47%,#110d17fa 94%,rgb(var(--rc)))}
 .fm.fm-dep .fm-bench button.k12 small{bottom:22px;line-height:14px;font-size:13px}
 .fm.fm-dep .fm-bench button.k12 .lv{font-size:11px}
@@ -244,7 +255,7 @@ const FORM97_CSS = `
 .fm.fm-dep .fm-info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px}
 .fm.fm-dep .fm-info .grow{display:contents}
 .fm.fm-dep .fm-info [data-pow]{text-align:right;line-height:1.35}
-.fm.fm-dep .fm-info .fm-hint{grid-area:2/1/3/-1;font-size:12px;font-weight:600;line-height:1.4;color:#e8dcc6}
+.fm.fm-dep .fm-info .fm-hint{font-size:12px;font-weight:600;line-height:1.4;color:#e8dcc6}
 .fm.fm-dep .fm-badge{font-size:12px;opacity:.74}.fm.fm-dep .fm-badge.on{opacity:1}
 .fm.fm-dep .fm-badge.on::before{background:linear-gradient(150deg,#53402f,#221b23 72%);box-shadow:inset 0 0 0 1px #e7c589,0 2px 4px #0a0911}
 .fm.fm-dep .fm-badge:not(.on)::before{box-shadow:inset 0 0 0 1px #867058}
@@ -447,7 +458,7 @@ if (BATTLE_BODY.chibi && phase === 'deploy') CB.load([...cells.map((c) => c.id),
 if (tut === 'drag' && cells.length) { tut = 'rec'; coach(T.coachFormation); }
 preview();
 Q('[data-bench]').textContent = T.bench(cells.length, BOARD.maxUnits);
-const P = opts.powerOf?.(cells), N = (v) => formatCount(v); Q('[data-pow]').innerHTML = P ? (P.rec ? `${T.power} <em class="${P.mine >= P.rec ? 'ok' : 'low'}">${N(P.mine)}</em>・${T.recPower} <em>${N(P.rec)}</em>` : `${T.power} <em>${N(P.mine)}</em>・${T.enemyPower} <em>${N(P.theirs)}</em>`) : '';
+const P = opts.powerOf?.(cells), N = (v) => formatCount(v); Q('[data-pow]').innerHTML = P ? (P.rec ? `<span class="pw">${T.power} <em class="${P.mine >= P.rec ? 'ok' : 'low'}">${N(P.mine)}</em></span><i class="ps">・</i><span class="pw">${T.recPower} <em>${N(P.rec)}</em></span>` : `<span class="pw">${T.power} <em>${N(P.mine)}</em></span><i class="ps">・</i><span class="pw">${T.enemyPower} <em>${N(P.theirs)}</em></span>`) : '';
 const B = bonuses(cells), bon = Q('.fm-bonus');
 if (opts.show) {
 bon.className = 'fm-bonus badges'; bon.innerHTML = '';
@@ -1113,10 +1124,11 @@ return { w: w2, h: h2 };
 }
 let shTex = null;
 function shadowTex() { if (shTex) return shTex; const c = document.createElement('canvas'); c.width = 112; c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(56, 16, 0, 56, 16, 56); gr.addColorStop(0, 'rgba(0,0,0,.52)'); gr.addColorStop(0.55, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.setTransform(1, 0, 0, 16 / 56, 0, 16 - 16 * 16 / 56); x.fillStyle = gr; x.fillRect(0, 0, 112, 112); return (shTex = c); }
-let midTex = null, fgTex = null;
+let fgTex = null;
 function drawMid() {
-if (!midTex) { const c = document.createElement('canvas'); c.width = 36; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 36, 0); gr.addColorStop(0, 'rgba(210,225,255,0)'); gr.addColorStop(0.5, 'rgba(210,225,255,.14)'); gr.addColorStop(1, 'rgba(210,225,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 36, 256); const m = x.createLinearGradient(0, 0, 0, 256); m.addColorStop(0, '#000'); m.addColorStop(0.15, 'rgba(0,0,0,0)'); m.addColorStop(0.85, 'rgba(0,0,0,0)'); m.addColorStop(1, '#000'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = m; x.fillRect(0, 0, 36, 256); midTex = c; }
-const sx = W / LAYOUT.ref[0], sy = H / LAYOUT.ref[1]; g.drawImage(midTex, (LAYOUT.mid - 18) * sx, 286 * sy, 36 * sx, 360 * sy);
+const sx = W / LAYOUT.ref[0], sy = H / LAYOUT.ref[1], x = LAYOUT.mid * sx, y0 = 286 * sy, y1 = 646 * sy, gr = g.createLinearGradient(0, y0, 0, y1);
+gr.addColorStop(0, 'rgba(232,206,150,0)'); gr.addColorStop(0.15, 'rgba(232,206,150,.28)'); gr.addColorStop(0.85, 'rgba(232,206,150,.28)'); gr.addColorStop(1, 'rgba(232,206,150,0)');
+g.save(); g.strokeStyle = gr; g.lineWidth = Math.max(1, sx); g.setLineDash([6 * sy, 6 * sy]); g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); g.restore();
 }
 function drawFore() {
 if (!fgTex) { const c = document.createElement('canvas'); c.width = 8; c.height = 128; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(6,8,14,0)'); gr.addColorStop(0.45, 'rgba(6,8,14,.45)'); gr.addColorStop(1, 'rgba(6,8,14,.45)'); x.fillStyle = gr; x.fillRect(0, 0, 8, 128); fgTex = c; }

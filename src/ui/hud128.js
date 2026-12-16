@@ -101,6 +101,14 @@ body:has(>#formation:not([hidden]))::before{opacity:0}
 @media (prefers-reduced-motion:reduce){.fm>.fm-banner.on:not(.stay){animation:fmFade142 1.1s linear forwards}}
 @keyframes fmFade142{0%,78%{opacity:1}100%{opacity:0}}
 
+/* 2.79.24（156 二 7）：「自動／倍速」由大圓角膠囊改成切角黑曜鈕（和大招卡同一套切角），看得見的板高 30（原 44，減三成二）；按鈕本身仍是 44 高，觸控範圍、位置、功能不變。「自動中」保留金色實底。 */
+#formation#formation .fm-hrow .fm-btn{position:relative;isolation:isolate;border-radius:0;background:none;box-shadow:none}
+#formation#formation .fm-hrow .fm-btn::before{content:"";position:absolute;z-index:-1;inset:7px 0;padding:1.5px;background:linear-gradient(180deg,rgba(40,34,44,.95),rgba(16,14,22,.95)) content-box,linear-gradient(180deg,#E6CB8C,#9C7A3C) border-box;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);pointer-events:none}
+#formation#formation .fm-hrow .fm-btn.on::before{background:linear-gradient(180deg,rgba(120,90,40,.92),rgba(60,42,18,.94)) content-box,linear-gradient(180deg,#F6E6BE,#C9A765) border-box}
+#formation#formation .fm-hrow [data-auto].on{background:none;box-shadow:none}
+#formation#formation .fm-hrow [data-auto].on::before{background:linear-gradient(180deg,#fffdf6,#f1dfb4 55%,#d9bd7f) content-box,linear-gradient(180deg,#8a6a35,#8a6a35) border-box}
+/* 156 一 2：360 闊時關卡牌和回合膠囊相距不足（牌邊相疊 3px）→ 窄畫面收膠囊內距、關卡牌字距，兩者至少相隔 8px */
+@container (max-width:379px){.fm:not(.fm-dep)>.fm-clock.turn{padding:0 9px 0 27px}.fm:not(.fm-dep)>.fm-clock::before{left:7px}.fm:not(.fm-dep)>.fm-top .fm-title b{padding-left:14px;padding-right:14px;letter-spacing:.02em}}
 `;
 export const DF128_CSS = `
 .df{--dfsat:calc(var(--df-sat) / var(--dfz,1));background:#1A1622}.df>canvas{background:#1A1622!important}   /* 入守線：畫布未畫第一格之前唔好露出淺色底（閃白） */

@@ -33,6 +33,7 @@ const path = (d) => { g.beginPath(); g.moveTo(x0 + cut + d, y0 + d); g.lineTo(x1
 g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 6 * z; g.shadowOffsetY = 2 * z;
 path(0); const bg = g.createLinearGradient(0, y0, 0, y1); bg.addColorStop(0, 'rgba(38,32,42,.96)'); bg.addColorStop(1, 'rgba(14,12,20,.96)'); g.fillStyle = bg; g.fill();
 g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+{ const ga = g.globalAlpha; path(0); g.globalAlpha = ga * 0.30; g.fillStyle = cur.color; g.fill(); const fd = g.createLinearGradient(x0, 0, x1, 0); fd.addColorStop(0, 'rgba(14,12,20,0)'); fd.addColorStop(1, 'rgba(14,12,20,.9)'); g.globalAlpha = ga; g.fillStyle = fd; g.fill(); }
 g.beginPath(); g.moveTo(pos.tipX - tip, y1 - 0.5); g.lineTo(pos.tipX, y1 + tip); g.lineTo(pos.tipX + tip, y1 - 0.5); g.closePath(); g.fillStyle = 'rgba(14,12,20,.96)'; g.fill();
 const gold = g.createLinearGradient(x0, y0, x1, y1); gold.addColorStop(0, '#F4E2B0'); gold.addColorStop(0.5, '#C9A765'); gold.addColorStop(1, '#F1D9A0');
 g.strokeStyle = gold; g.lineWidth = 1.5 * z; g.lineJoin = 'miter'; path(0.75 * z); g.stroke();
@@ -40,7 +41,7 @@ g.beginPath(); g.moveTo(pos.tipX - tip, y1); g.lineTo(pos.tipX, y1 + tip); g.lin
 g.strokeStyle = 'rgba(201,167,101,.35)'; g.lineWidth = 1 * z; path(3 * z); g.stroke();
 const gx = x0 + P.padX * z + gem / 2, gy = y0 + h / 2;
 g.beginPath(); g.moveTo(gx, gy - gem * 0.62); g.lineTo(gx + gem * 0.62, gy); g.lineTo(gx, gy + gem * 0.62); g.lineTo(gx - gem * 0.62, gy); g.closePath(); g.fillStyle = cur.color; g.fill(); g.strokeStyle = 'rgba(255,250,235,.85)'; g.lineWidth = 1 * z; g.stroke();
-g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#FFF3D6'; g.lineWidth = 3 * z; g.strokeStyle = 'rgba(8,6,12,.85)'; g.lineJoin = 'round';
+g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#FFF6DE'; g.lineWidth = 3.5 * z; g.strokeStyle = 'rgba(8,6,12,.95)'; g.lineJoin = 'round';
 const tx = gx + gem / 2 + P.gap * z; g.strokeText(cur.text, tx, gy + 0.5 * z); g.fillText(cur.text, tx, gy + 0.5 * z);
 g.restore();
 }
