@@ -36,7 +36,7 @@ y = y0;
 }
 return { x, y, tipX: cl(cx, x + 8, x + w - 8), hit: hits(y) };
 }
-export const CUTIN137 = { in: 0.12, hold: 0.38, out: 0.1, again: 0.35, x2: [0.08, 0.24, 0.08], x4: 0.25, tilt: -8, band: 0.32, mid: 0.41, dim: 0.55 };
+export const CUTIN137 = { in: 0.12, hold: 0.38, out: 0.1, again: 0.35, x2: [0.08, 0.24, 0.08], x4: 0.25, tilt: -8, band: 0.32, mid: 0.41, dim: 0.8 };
 export function cutinPlan({ tier = 1, mode = 'first', seen = false, reduced = false, skip = false } = {}) {
 if (reduced || skip || mode === 'lite' || tier >= 6) return null;
 if (tier >= 2 && tier < 4 && !(mode === 'first' && seen)) { const [a, b, c] = CUTIN137.x2; return { in: a, hold: b, out: c, total: a + b + c }; }

@@ -28,7 +28,8 @@ body:has(>#formation:not([hidden]))::before{opacity:0}
 .fm-hud .fm-av em{height:20px;font:900 12px/20px var(--fm-serif)}
 .fm-hud .fm-av.full b.nm{display:none}.fm-hud .fm-av.full s{bottom:22px}
 .fm-hud .fm-av.full i{display:block}.fm-hud .fm-av.full i::after{width:100%;background:linear-gradient(90deg,#FFD978,#FFF6D2,#FFD978)}
-.fm-hrow{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+.fm-hrow{display:flex;justify-content:space-between;align-items:center;padding:0 4px;transition:opacity .14s}
+.fm.uc-on .fm-hrow{opacity:0}   /* 157：大招特寫期間「自動／倍速」淡出，結束淡回 */
 .fm-hrow .fm-btn{height:44px;min-width:92px;padding:0 20px;border-radius:99px;font:700 15px var(--fm-serif);letter-spacing:.12em;text-indent:.12em;color:#F3DFA6;background:linear-gradient(180deg,rgba(40,34,44,.92),rgba(16,14,22,.92));box-shadow:inset 0 0 0 1px #C9A765,0 2px 6px rgba(0,0,0,.45)}
 .fm-hrow .fm-btn.on{color:#FFF6D8;background:linear-gradient(180deg,rgba(120,90,40,.9),rgba(60,42,18,.92));box-shadow:inset 0 0 0 1.5px #F1DFB5,0 0 12px rgba(244,222,170,.6)}
 #formation#formation .fm-hrow [data-auto]{min-width:104px}

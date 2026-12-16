@@ -1309,11 +1309,12 @@ barQ.push(u, x, y - h * off.scale, geo().colW * 0.7 * p.k);
 }
 const barQ = [];
 function drawBars() {
-barBoxes.length = 0;
+barBoxes.length = 0; const veil = UC.veil();
 const actor = fixedView() && s.act?.uid, face = actor && drawn.get(actor);
 for (let i = 0; i < barQ.length; i += 4) {
 const u = barQ[i], x = barQ[i + 1], top = barQ[i + 2], w = barQ[i + 3];
 const alpha = g.globalAlpha;
+if (veil > 0) g.globalAlpha *= 1 - veil;
 if (face && actor !== u.uid && time - face.t < .08) {
 const dx = Math.max(0, Math.abs(x - face.x) - w * .5);
 const dy = top - 6 * barK(W) - (face.y - face.h * .79);

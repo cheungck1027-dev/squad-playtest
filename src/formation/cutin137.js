@@ -1,5 +1,6 @@
 import { table } from '@ns/src/data/characters/index.js';
 import { CUTIN137 as C } from '@ns/src/formation/hud133.js';
+import { artOf, artFace } from '@ns/src/data/art157.js';
 const FRAME = table(c => c.talkFrame), NAME = table(c => c.name);
 export function portraitFrame(W, H, iw, ih, frame) {
 const F = frame ?? { top: 0.04, face: [0.5, 0.22] };
@@ -8,11 +9,21 @@ const h = Math.min(W * 2.42, hb * 1.58 / Math.max(0.3, 0.62 - F.top)), w = h * i
 const cx = W * 0.365, cy = H * C.mid - hb * 0.115 + (W / 2 - cx) * tan;
 return { w, h, x: cx - F.face[0] * w, y: cy - F.face[1] * h };
 }
+export function eyesFrame(W, H, iw, ih, face) {
+const f = face ?? [0.4, 0.2, 0.6, 0.8], hb = H * C.band, rad = C.tilt * Math.PI / 180, tan = Math.tan(-rad), cos = Math.cos(rad);
+const cx = W * 0.35, fw = f[2] - f[0], fcx = (f[0] + f[2]) / 2, fcy = (f[1] + f[3]) / 2;
+const yb = (x) => H * C.mid + hb / 2 / cos - (x - W / 2) * tan, B = yb(0), T = yb(W * 0.6) - hb / cos;
+let h = W <= 480 ? Math.min(B - T + 2, ih / 2) : B - T + 2, w = h * iw / ih;
+const cap = (W * 0.25) / (fw / 2);
+if (w > cap) { w = cap; h = w * ih / iw; }
+const want = H * C.mid + (W / 2 - cx) * tan - fcy * h, lo = B - h, hi = T;
+return { w, h, x: cx - fcx * w, y: lo <= hi ? Math.min(hi, Math.max(lo, want)) : lo };
+}
 const TOP = ((C.mid - C.band / 2) * 100).toFixed(1);
 export const CUTIN_CSS = `
 .fm-uc{position:absolute;inset:0;z-index:8;overflow:hidden;pointer-events:none;visibility:hidden;--c1:255,240,200;--c2:120,90,160;isolation:isolate}
 .fm-uc.on{visibility:visible}
-.fm-uc .dim{position:absolute;inset:0;background:rgba(6,8,16,${C.dim});opacity:0}
+.fm-uc .dim{position:absolute;inset:0;background:rgba(6,4,14,${C.dim});opacity:0}
 .fm-uc .dim:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#070610b8,transparent 39%,transparent 74%,#070610a8)}
 .fm-uc .band,.fm-uc .trim{position:absolute;left:-12%;width:124%;top:${TOP}%;height:${(C.band * 100).toFixed(1)}%;transform:rotate(${C.tilt}deg);overflow:hidden;opacity:0}
 .fm-uc .band{
@@ -25,6 +36,7 @@ export const CUTIN_CSS = `
 .fm-uc .sky{position:absolute;inset:0;color:var(--pearl)}
 .fm-uc .sky svg,.fm-uc .spray{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fm-uc .fig{position:absolute;inset:0;mask-image:linear-gradient(90deg,#000 55%,#000e 63%,#0001 77%,transparent 83%)}
+.fm-uc .fig.eyes{mask-image:linear-gradient(90deg,#000 50%,#000b 57%,#0003 63%,transparent 67%)}
 .fm-uc .fig img{position:absolute;left:0;top:0;max-width:none;pointer-events:none}
 .fm-uc .trim{background:linear-gradient(96deg,transparent 56%,#0c08181a 63%,#100a224a 77%,transparent 86%);box-shadow:inset 0 -2px 0 #ffefbd,inset 0 -4px 0 #523d25}
 .fm-uc .trim:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0a071664,transparent 20%);box-shadow:inset 0 -1px 0 #ffedc7}
@@ -36,9 +48,9 @@ export const CUTIN_CSS = `
  radial-gradient(ellipse at center var(--edge),var(--pearl),transparent 45%)}
 .fm-uc .glint{left:32%;bottom:0;width:62%;height:16%;--edge:bottom}
 .fm-uc .flint{top:0;left:24%;width:42%;height:7%;--edge:top}
-.fm-uc .nm{position:absolute;right:5.4%;top:${((C.mid-C.band*.69)*100).toFixed(1)}%;height:${(C.band*1.22*100).toFixed(1)}%;width:25%;display:flex;align-items:center;justify-content:center;opacity:0}
-.fm-uc .nm img{height:100%;max-width:100%;object-fit:contain;display:none;filter:drop-shadow(1px 3px 4px #04030ce6)}
-.fm-uc .nm b{writing-mode:vertical-rl;font:900 clamp(36px,14cqw,84px)/1.02 var(--fm-serif);letter-spacing:.04em;color:#FFFDF6;-webkit-text-stroke:2px #120A18;paint-order:stroke fill;text-shadow:0 2px 8px #080410cc}
+.fm-uc .nm{position:absolute;left:64%;top:${((C.mid-C.band*.69)*100).toFixed(1)}%;height:${(C.band*1.22*100).toFixed(1)}%;width:26%;display:flex;align-items:center;justify-content:center;opacity:0}
+.fm-uc .nm img{height:100%;max-width:100%;object-fit:contain;display:none;filter:brightness(0) invert(1) drop-shadow(0 0 1.5px #120A18) drop-shadow(0 0 1.5px #120A18) drop-shadow(0 0 2px #120A18) drop-shadow(0 2px 3px #04030ce6) drop-shadow(0 0 9px rgba(var(--c1),.85))}
+.fm-uc .nm b{writing-mode:vertical-rl;font:900 clamp(36px,14cqw,84px)/1.02 var(--fm-serif);letter-spacing:.04em;color:#FFFFFF;-webkit-text-stroke:5px #120A18;paint-order:stroke fill;text-shadow:0 2px 6px #080410cc,0 0 14px rgba(var(--c1),.9),0 0 26px rgba(var(--c1),.6)}
 .fm-uc .nm.pic b{display:none}.fm-uc .nm.pic img{display:block}
 .fm-uc .seal{position:absolute;bottom:12%;right:100%;box-sizing:border-box;display:grid;place-items:center;width:clamp(23px,6.6cqw,54px);aspect-ratio:1;border-radius:17% 6% 14% 9%;background:linear-gradient(135deg,#ca4531,#801321);box-shadow:0 0 0 1px #471020,0 2px 6px #1108198c,inset 0 0 0 1px #fff0ca,inset 0 0 0 3px #ab2c26,inset 0 0 0 3.5px #ffd6a9;color:#fff2d8;font:900 clamp(14px,4.2cqw,32px)/1 var(--fm-serif);transform:rotate(-5deg)}
 .fm-uc .seal:empty{display:none}
@@ -143,7 +155,7 @@ el.innerHTML = `<i class="dim"></i><div class="band"><div class="sky"></div><i c
 root.appendChild(el);
 const q = (s) => el.querySelector(s), dim = q('.dim'), band = q('.band'), bg = q('.sky'), fig = q('.fig'), trim = q('.trim');
 const glint = q('.glint'), flint = q('.flint'), dust = q('.spray'), nm = q('.nm');
-const base = o.base ?? 'assets/show/', sizes = {};
+const base = o.base ?? 'assets/show/', root0 = base.replace(/assets\/show\/$/, ''), sizes = {};
 let anims = [], cur = null, n = 0;
 let title = nm.querySelector('img');
 function prepareTitle(entry, id) {
@@ -157,7 +169,7 @@ if (label === title && entry.label === label && cur?.id === id) nm.classList.tog
 };
 label.src = url;
 }
-const stop = () => { for (const a of anims) a.cancel(); anims = []; el.classList.remove('on'); cur = null; };
+const stop = () => { for (const a of anims) a.cancel(); anims = []; el.classList.remove('on'); root.classList.remove('uc-on'); cur = null; };
 function warm(ids) {
 for (const id of ids) {
 if (sizes[id]) continue;
@@ -172,7 +184,8 @@ entry.w = im.naturalWidth; entry.h = im.naturalHeight;
 im.decode?.().catch(() => {});
 };
 im.onerror = () => { delete sizes[id]; };
-im.src = `${base}talk-${id}.webp`;
+entry.eyes = !!artFace(id, 'eyes');
+im.src = entry.eyes ? `${root0}${artOf(id, 'eyes')}` : `${base}talk-${id}.webp`;
 }
 }
 function play(id, text, plan) {
@@ -187,18 +200,20 @@ el.style.setProperty('--pearl', pearl); el.style.setProperty('--lit', lit);
 el.style.setProperty('--deep', deep); el.style.setProperty('--night', night);
 if (S.art.parentNode !== bg) bg.replaceChildren(S.art);
 const Hb = H * C.band, midY = H * C.mid, tan = Math.tan(-C.tilt * Math.PI / 180), cos = Math.cos(C.tilt * Math.PI / 180);
-const { w: wi, h: hi, x: left, y: top } = portraitFrame(W, H, S.w, S.h, FRAME[id]);
+const { w: wi, h: hi, x: left, y: top } = S.eyes ? eyesFrame(W, H, S.w, S.h, artFace(id, 'eyes')) : portraitFrame(W, H, S.w, S.h, FRAME[id]);
 const pt = S.im;
 if (pt.parentNode !== fig) fig.replaceChildren(pt);
 Object.assign(pt.style, { width: `${wi}px`, height: `${hi}px`, left: `${left}px`, top: `${top}px` });
 const yb = (x) => midY + Hb / 2 / cos - (x - W / 2) * tan;
-fig.style.clipPath = `polygon(-20% -20%,120% -20%,${(W * 1.2).toFixed(1)}px ${yb(W * 1.2).toFixed(1)}px,${(-W * 0.2).toFixed(1)}px ${yb(-W * 0.2).toFixed(1)}px)`;
+const yt = (x) => yb(x) - Hb / cos;
+fig.classList.toggle('eyes', !!S.eyes);
+fig.style.clipPath = S.eyes ? `polygon(${(-W * 0.2).toFixed(1)}px ${yt(-W * 0.2).toFixed(1)}px,${(W * 1.2).toFixed(1)}px ${yt(W * 1.2).toFixed(1)}px,${(W * 1.2).toFixed(1)}px ${yb(W * 1.2).toFixed(1)}px,${(-W * 0.2).toFixed(1)}px ${yb(-W * 0.2).toFixed(1)}px)` : `polygon(-20% -20%,120% -20%,${(W * 1.2).toFixed(1)}px ${yb(W * 1.2).toFixed(1)}px,${(-W * 0.2).toFixed(1)}px ${yb(-W * 0.2).toFixed(1)}px)`;
 prepareTitle(S, id);
 if (S.label && title !== S.label) { title.replaceWith(S.label); title = S.label; }
 nm.classList.toggle('pic', title === S.label && title.complete && !!title.naturalWidth);
 nm.querySelector('b').textContent = text ?? '';
 nm.querySelector('.seal').textContent = NAME[id] ?? '';
-el.classList.add('on');
+el.classList.add('on'); root.classList.add('uc-on');
 const D = plan.total * 1000, a = plan.in / plan.total, b = (plan.in + plan.hold) / plan.total, opt = { duration: D, fill: 'forwards' };
 const slide = x => `translate(${x}px,${-x * tan}px)`;
 const fade = [
@@ -250,6 +265,7 @@ return {
 play, warm, el,
 skip() { if (!cur) return false; stop(); return true; },
 active: () => !!cur,
+veil() { if (!cur) return 0; const p = cur.plan, t = (performance.now() - cur.t0) / 1000; return Math.max(0, Math.min(1, t / Math.max(.01, p.in * .5), (p.total - t) / Math.max(.01, p.out * .6))); },
 state: () => (cur ? { id: cur.id, plan: cur.plan, t: (performance.now() - cur.t0) / 1000, n: cur.n } : null),
 get count() { return n; },
 stop,
