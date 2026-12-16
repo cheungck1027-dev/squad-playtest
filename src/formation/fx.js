@@ -1,6 +1,6 @@
 const TAU = Math.PI * 2;
 export const FLASH_A = 0.35, FLASH_BIG = 0.06;
-import { NUM133 } from '@ns/src/formation/feel.js';
+import { NUM133, NUM159 } from '@ns/src/formation/feel.js';
 const T_ADV = '克制', T_CRIT = '暴擊';
 export const NUM_MERGE = { merge: 0.15, kinds: ['dmg', 'hurt'], push: 3 };
 export const NUM_STACK = { line: 1.08, gapX: 18, tries: 8, pad: 2, box: 0.8, faded: 0.3, steps: 8 }  ;
@@ -43,14 +43,21 @@ for (let i = 0; i < (low() ? Math.ceil(n / 2) : n); i++) add({ kind: 'dot', x: x
 }
 const raw = (p) => add(p);
 const sums = new Map();
+const stag = new Map();
+function stagger(s) {
+s.cutAt = null; s.ax = 0; s.cov = 0; if (!o.big?.() || s.total) return;
+const K = o.numK?.() ?? 1, k = s.key ?? s.sum ?? '', n = stag.get(k) ?? 0; if (stag.size > 240) stag.clear(); stag.set(k, n + 1);
+const side = n % 2 ? 1 : -1; s.x += side * NUM159.dx * (n ? 1 : NUM159.first) * K; s.ax = side * NUM159.arc * K;
+if (s.key != null) { const L = nums.filter((q) => q.on && q !== s && q.key === s.key && q.cutAt == null && !q.total).sort((a, b) => a.seq - b.seq); for (let i = 0; i <= L.length - NUM159.cap; i++) L[i].cutAt = numClock + Math.max(0, -s.life); }
+}
 function free() { let s = null; for (const q of nums) { if (!q.on) { s = q; break; } if (!s || q.seq < s.seq) s = q; } return s; }
-function put(x, y, text, kind, el, key, ec, wait = 0) { const s = free(); Object.assign(s, { on: true, seq: ++numSeq, sum: null, val: 0, mark: '', x, y, text, kind, label: '', life: -wait, el, key, born: numClock + wait, ec, total: false, mergeAt: null }); return s; }
+function put(x, y, text, kind, el, key, ec, wait = 0) { const s = free(); Object.assign(s, { on: true, seq: ++numSeq, sum: null, val: 0, mark: '', x, y, text, kind, label: '', life: -wait, el, key, born: numClock + wait, ec, total: false, mergeAt: null, cutAt: null, ax: 0, cov: 0 }); return s; }
 function number(x, y, text, { kind = 'dmg', key = null, label = '', delay = 0, el = 0, sum = null, add = 0, mark = '', last = false, ec = null } = {}) {
 if (o.big?.() && o.project) ({ x, y } = o.project(x, y));
 if (sum && o.big?.()) {
 const K = o.numK?.() ?? 1; let st = sums.get(sum); if (!st) { sums.set(sum, st = { tot: 0, crit: false, n: 0, x, y, kind }); const probe = { x, y, text: String(add), kind, life: 0, key, el }; numStack(probe); st.y = probe.y; }
 st.tot += add; if (kind === 'crit') st.crit = true; if (kind === 'shield' && st.kind !== 'shield') {  } else if (kind !== 'crit') st.kind = kind;
-const q = put(st.x, st.y - st.n * NUM133.dy * K, String(add), kind, el, key, ec); numStack(q); q.sum = sum; st.n++;
+const q = put(st.x, st.y - st.n * NUM133.dy * K, String(add), kind, el, key, ec); stagger(q); numStack(q); q.sum = sum; st.n++;
 if (last) { for (const p of nums) if (p.on && p.sum === sum) p.mergeAt = numClock; const t = put(st.x, st.y - (st.n - 1) * NUM133.dy * K * 0.5, String(st.tot), st.crit ? 'crit' : st.kind, el, null, ec, NUM133.merge); t.total = true; numStack(t, sum); sums.delete(sum); }
 return;
 }
@@ -63,7 +70,7 @@ if (key && !wait && !sum && NUM_MERGE.kinds.includes(kind) && /^\d+$/.test(text)
 if (key) { const st = stacks.get(key); if (st && st.t > 0) { n = st.n + 1; wait = Math.max(wait, st.next); } stacks.set(key, { n, t: wait + 0.35, next: wait + NUM.gap }); }
 let s = null; for (const q of nums) { if (!q.on) { s = q; break; } if (!s || q.seq < s.seq) s = q; }
 s.ec = ec; s.total = false; s.mergeAt = null; s.on = true; s.seq = ++numSeq; s.sum = sum; s.val = add; s.mark = mark; s.x = x + (n && !o.big?.() ? rnd(-NUM.dx, NUM.dx) : 0); s.y = y - (n % 6) * (o.big?.() ? numLine() : NUM.dy); s.text = text; s.kind = kind; s.label = label; s.life = -wait; s.el = el; s.key = key; s.born = numClock + wait;
-if (o.big?.()) numStack(s);
+stagger(s); if (o.big?.()) numStack(s);
 else for (let i = 0; i < NUM_MERGE.push && numHit(s); i++) s.y -= NUM.dy;
 }
 const badgeSize = (q) => Math.round(Math.max(12, numH(q) * (q.kind === 'crit' ? .42 : .51)));
@@ -74,7 +81,7 @@ const label = (q.kind === 'crit' ? 2 : 0) + (q.el > 0 ? 2 : 0);
 return Math.max(glyphs * numH(q) * .62, label * badgeSize(q) + (label > 2 ? 4 : 0));
 };
 const numY = (q) => q.y - (q.life > 0 ? (1 - (1 - Math.min(1, q.life / NUM.life)) ** 2) * NUM.rise * (o.big?.() ? o.numK?.() ?? 1 : 1) : 0);
-const numH = (q) => (q.kind === 'crit' ? NUM133.crit : q.kind === 'ult' ? NUM133.ult : ['heal', 'shield', 'energy'].includes(q.kind) ? NUM133.heal : NUM133.size) * (q.total ? NUM133.total : 1) * (o.numK?.() ?? 1);
+const numH = (q) => (q.kind === 'crit' ? NUM133.crit : q.kind === 'ult' ? NUM133.ult : q.el > 0 && ['dmg', 'hurt'].includes(q.kind) ? NUM133.adv : ['heal', 'shield', 'energy'].includes(q.kind) ? NUM133.heal : NUM133.size) * (q.total ? NUM133.total : 1) * (o.numK?.() ?? 1);
 const numBoxH = (q) => numH(q) * (q.kind === 'crit' || q.el > 0 ? .94 : NUM_STACK.box) + (q.kind === 'crit' || q.el > 0 ? badgeSize(q) : 0);
 const numYat = (q, dt = 0) => { const t = q.life + dt, life = q.total ? NUM.life * 1.6 : NUM.life; return q.y - (t > 0 ? (1 - (1 - Math.min(1, t / life)) ** 2) * NUM.rise * (o.numK?.() ?? 1) : 0); };
 function numStack(s, own = null) {
@@ -108,7 +115,7 @@ if (!pass(-1)) { s.y = Math.max(y0, floor); if (!pass(1)) {  } }
 }
 const numLine = () => NUM133.size * (o.numK?.() ?? 1) * NUM_STACK.line;
 function numHit(s, all = false) { const ys = numY(s), lh = all ? numLine() * 0.98 : NUM.size * 0.95; for (const q of nums) { if (q === s || !q.on || (!all && q.key != null && q.key === s.key)) continue; if (Math.abs(q.x - s.x) < (numW(q) + numW(s)) / 2 + (all ? NUM_STACK.gapX * (o.numK?.() ?? 1) : 0) && Math.abs(numY(q) - ys) < lh) return true; } return false; }
-const numBoxes = () => nums.filter((q) => q.on && q.life >= 0).map((q) => { const w = numW(q), h = o.big?.() ? numBoxH(q) : NUM.size * NUM_STACK.box, y = o.big?.() ? numYat(q) : numY(q); return { l: q.x - w / 2, r: q.x + w / 2, t: y - h, b: y, seq: q.seq, key: q.key, text: q.text, kind: q.kind, part: !!q.sum && !q.total, total: !!q.total, merging: q.mergeAt != null, alpha: (() => { const life = q.total ? NUM.life * 1.6 : NUM.life; return +Math.max(0, Math.min(1, (life - q.life) / NUM.fade)).toFixed(2); })() }; });
+const numBoxes = () => nums.filter((q) => q.on && q.life >= 0).map((q) => { const w = numW(q), h = o.big?.() ? numBoxH(q) : NUM.size * NUM_STACK.box, y = o.big?.() ? numYat(q) : numY(q); return { l: q.x - w / 2, r: q.x + w / 2, t: y - h, b: y, seq: q.seq, key: q.key, text: q.text, kind: q.kind, part: !!q.sum && !q.total, total: !!q.total, merging: q.mergeAt != null, alpha: (() => { const life = q.total ? NUM.life * 1.6 : NUM.life; return +(Math.max(0, Math.min(1, (life - q.life) / NUM.fade)) * (q.cutAt != null && numClock >= q.cutAt ? Math.max(0, 1 - (numClock - q.cutAt) / NUM159.cut) : 1)).toFixed(2); })() }; });
 function shake(pow, dur) { if (o.shake && !o.shake()) return; if (pow >= shakePow * (shakeT / (shakeDur || 1))) { shakePow = pow; shakeDur = dur; shakeT = dur; } }
 function hitStop(sec) { stopT = Math.max(stopT, sec); }
 function push(x, y, k = 0.07, dur = 0.3) { if (o.shake && !o.shake()) k *= 0.5; cam = { x, y, k, t: 0, dur }; }
@@ -125,7 +132,9 @@ const p = parts[i]; p.life += dt; if (p.life >= p.max) { parts.splice(i, 1); con
 if (p.vx !== undefined) { const d = Math.exp(-(p.drag ?? 0) * dt); p.vx *= d; p.vy = p.vy * d + (p.g ?? 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
 if (p.vr) p.rot = (p.rot ?? 0) + p.vr * dt;
 }
-numClock += ndt; for (const n of nums) if (n.on) { n.life += ndt; if (n.life >= (n.total ? NUM.life * 1.6 : NUM.life)) n.on = false; }
+numClock += ndt;
+if (o.barsOf && o.big?.()) for (const n of nums) { if (!n.on || n.life < 0 || n.key == null || n.cutAt != null) continue; const w = numW(n) / 2, y = numYat(n), hh = numBoxH(n); if ((o.barsOf(n.key) ?? []).some((b) => n.x - w < b.r && n.x + w > b.l && y - hh < b.b && y > b.t)) { n.cov = (n.cov ?? 0) + numDt; if (n.cov >= NUM159.cover) n.cutAt = numClock; } }
+for (const n of nums) if (n.on) { n.life += ndt; if (n.life >= (n.total ? NUM.life * 1.6 : NUM.life)) n.on = false; }
 }
 function apply(g, W, H) {
 if (cam) { const p = cam.t / cam.dur, k = 1 + cam.k * Math.sin(Math.min(1, p) * Math.PI) ** 0.8; g.translate(cam.x, cam.y); g.scale(k, k); g.translate(-cam.x, -cam.y); }
@@ -177,15 +186,18 @@ const K = o.numK?.() ?? 1, t = n.life, life = n.total ? NUM.life * 1.6 : NUM.lif
 if (t >= life) { n.on = false; return; }
 let a = t > life - NUM.fade ? (life - t) / NUM.fade : 1;
 if (n.mergeAt != null) { const m = (numClock - n.mergeAt) / NUM133.merge; if (m >= 1) { n.on = false; return; } a *= 1 - m; }
-const base = crit ? NUM133.crit : n.kind === 'ult' ? NUM133.ult : ['heal', 'shield', 'energy'].includes(n.kind) ? NUM133.heal : NUM133.size, fs = base * K * (n.total ? NUM133.total : 1) * (n.el < 0 ? 0.9 : 1);
+if (n.cutAt != null && numClock >= n.cutAt) { const m = (numClock - n.cutAt) / NUM159.cut; if (m >= 1) { n.on = false; return; } a *= 1 - m; }
+const advN = n.el > 0 && ['dmg', 'hurt'].includes(n.kind), base = crit ? NUM133.crit : n.kind === 'ult' ? NUM133.ult : ['heal', 'shield', 'energy'].includes(n.kind) ? NUM133.heal : advN ? NUM133.adv : NUM133.size, fs = base * K * (n.total ? NUM133.total : 1) * (n.el < 0 ? 0.9 : 1);
 const pt = n.total || crit ? NUM133.popT : 0.06, pop = t < pt ? (n.total || crit ? NUM133.pop - (NUM133.pop - 1) * (1 - (1 - t / pt) ** 2) : 0.75 + 0.25 * (t / pt)) : 1;
-g.save(); g.translate(n.x, n.y - (1 - (1 - p) ** 2) * NUM.rise * K); g.scale(pop, pop); g.globalAlpha = a;
+let nx = n.x + (n.ax ?? 0) * Math.sin(p * Math.PI / 2); { const ar = o.numArea?.(); if (ar) { const hw = numW(n) / 2 + 2 * K; nx = Math.max(ar.l + hw, Math.min(ar.r - hw, nx)); } }
+g.save(); g.translate(nx, n.y - (1 - (1 - p) ** 2) * NUM.rise * K); g.scale(pop, pop); g.globalAlpha = a;
 if (crit && t < 0.22) drawBurst(g, fs, t / 0.22);
-g.font = `${crit ? 'italic ' : ''}900 ${Math.round(fs)}px "Noto Sans TC","PingFang TC",sans-serif`; g.lineWidth = Math.max(3.3, fs * 0.18); g.strokeStyle = n.kind === 'hurt' ? 'rgba(40,6,6,.92)' : '#1C1006'; g.strokeText(n.text, 0, 0);
+g.font = `${crit ? 'italic ' : ''}900 ${Math.round(fs)}px "Noto Sans TC","PingFang TC",sans-serif`; g.lineWidth = crit ? Math.max(4, fs * 0.2) : advN ? Math.max(3.4, fs * 0.2) : Math.max(2.6, fs * 0.16); g.strokeStyle = n.kind === 'hurt' ? 'rgba(40,6,6,.92)' : crit ? '#3A0C06' : '#14100C'; g.strokeText(n.text, 0, 0);
 let fill;
 if (n.kind === 'heal') fill = '#8BF09B'; else if (n.kind === 'shield') fill = '#9FD8FF'; else if (n.kind === 'energy') fill = '#CDB8FF'; else if (n.kind === 'hurt') fill = '#FFB0A0';
-else if (n.el > 0 && n.ec) fill = n.ec; else if (n.el < 0) fill = '#8FA6C8';
-else { const gr = g.createLinearGradient(0, -fs * 0.86, 0, 0); if (crit) { gr.addColorStop(0, '#FFF8D8'); gr.addColorStop(0.45, '#F6D271'); gr.addColorStop(1, '#C98A1E'); } else { gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.5, '#FFF0C2'); gr.addColorStop(1, '#E9B44C'); } fill = gr; }
+else if (crit) { const gr = g.createLinearGradient(0, -fs * 0.86, 0, 0); gr.addColorStop(0, NUM159.crit[0]); gr.addColorStop(0.45, NUM159.crit[1]); gr.addColorStop(1, NUM159.crit[2]); fill = gr; }
+else if (n.el < 0) fill = '#8FA6C8'; else if (advN) fill = NUM159.adv;
+else fill = n.kind === 'ult' ? '#FFE27A' : NUM159.cream;
 g.fillStyle = fill; g.fillText(n.text, 0, 0);
 const adv = n.el > 0 && t < .42;
 if (crit || adv) {

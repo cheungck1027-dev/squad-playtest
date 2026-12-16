@@ -24,10 +24,11 @@ import { CHIBI_ANCHORS, RANGED_ANCHOR } from '@ns/src/data/chibi-anchors.js';
 import { LIGHT_BUDGET } from '@ns/src/formation/show-fx.js';
 import { formatCount } from '@ns/src/core/format.js';
 import { dlg98Css, dlg98Row } from '@ns/src/ui/dialog98.js';
-import { CAM, HIT133, KILL133, MOVE133, NUM133 } from '@ns/src/formation/feel.js';
+import { CAM, HIT133, HIT159, KILL133, MOVE133, NUM133 } from '@ns/src/formation/feel.js';
 import { BODY_W, FIELD, LAYOUT, camFit as layCamFit, nearest, place as layPlace, solve as laySolve } from '@ns/src/formation/layout.js';
 import { AUTO_LOW, BAR133, anchorAt, aimOf, barK, barParts, capHit, createFpsGuard, cutinPlan, strikePath, lagStep } from '@ns/src/formation/hud133.js';
-import { createPlate } from '@ns/src/formation/plate137.js';
+import { createCall } from '@ns/src/formation/call159.js';
+import { artOf as artOf157, artFace as artFace157, hasArt as hasArt157 } from '@ns/src/data/art157.js';
 import { createCutin } from '@ns/src/formation/cutin137.js';
 export const FORM_CSS = `
 .fm{--fm-sat:var(--sat,env(safe-area-inset-top,0px));--fm-sab:var(--sab,env(safe-area-inset-bottom,0px));--fm-line:rgba(226,196,140,.9);--fm-ink:#5E4E40;--fm-serif:"PG Serif","Noto Serif TC","Songti TC",serif;--fm-sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
@@ -308,7 +309,7 @@ let actTarget = null, assets = null, s = null, opts = {}, speed = 0.5, tier = 1,
 const cutSeen = new Set(), fx = { nums: [], pulses: [], shots: [] }, anim = new Map(), side = {}, rigs = {}, uas = new Map(), flashAt = new Map(), critAt = new Map(), logLines = [];
 let autoLow = false;
 const lowQ = () => o.quality?.() === 'low' || o.saver?.() === true || autoLow;
-const FX = createFx({ low: lowQ,  shake: () => o.shake?.() ?? !reduced, speed: () => Math.max(1, speed), big: () => fixedView(), numK: () => Math.max(NUM133.minK, Math.min(NUM133.maxK, H / 844)), numArea: () => phase === 'fight' ? band()?.edge : null, project: (x, y) => toScreen(x, y) });
+const FX = createFx({ low: lowQ,  shake: () => o.shake?.() ?? !reduced, speed: () => Math.max(1, speed), big: () => fixedView(), numK: () => Math.max(NUM133.minK, Math.min(NUM133.maxK, H / 844)), numArea: () => phase === 'fight' ? band()?.edge : null, barsOf: (key) => barBoxes.filter((b) => b.uid === key), project: (x, y) => toScreen(x, y) });
 const vfxUrl = {}, delayed = [];
 let cxHold = -1, cxN = 0, cxSum = 0, cxWho = [], sealKey = '';
 const frozen = new Map(), stats = new Map(), chainCrit = new Set();
@@ -410,7 +411,17 @@ FX.flash(cx, cy, W * 0.5, '255,236,180', 0.4);
 const uiZ = () => stageN(W || 390, H || 844);
 const toScreen = (x, y) => { if (!vc) return { x, y, k: 1 }; const m = camNow(); return { x: x * m.k + m.cx, y: y * m.k + m.cy, k: m.k }; };
 const barBoxes = [];
-const PL = createPlate({ z: uiZ, W: () => W, H: () => H, tier: () => tier,
+const faces = new Map();
+const faceOf = (u) => {
+if (!u || typeof Image === 'undefined') return null; const key = `${u.side}:${u.id}`; let f = faces.get(key);
+if (!f) { const hero = u.side === 'hero', bust = hero && hasArt157(u.id, 'bust'), img = new Image(); img.decoding = 'async'; f = { img, ok: false, bust }; img.onload = () => { f.ok = true; }; img.onerror = () => { if (f.bust) { f.bust = false; img.src = o.avatarOf?.(u.id) ?? ''; } };
+img.src = bust ? artOf157(u.id, 'bust') : hero ? o.avatarOf?.(u.id) ?? '' : `assets/show/icon-${u.id}.webp`; faces.set(key, f); }
+if (!f.ok || !f.img.naturalWidth) return null; const iw = f.img.naturalWidth, ih = f.img.naturalHeight, fc = f.bust ? artFace157(u.id, 'bust') : null;
+if (!fc) { const hero = u.side === 'hero', d = Math.min(iw, ih) * (hero ? 1 : 0.62); return { img: f.img, crop: [(iw - d) / 2, hero ? 0 : ih * 0.04, d, d] }; }
+const cx = (fc[0] + fc[2]) / 2 * iw, cy = (fc[1] + fc[3]) / 2 * ih, d = Math.min(iw, ih, Math.max((fc[2] - fc[0]) * iw, (fc[3] - fc[1]) * ih) * 1.7);
+return { img: f.img, crop: [Math.max(0, Math.min(iw - d, cx - d / 2)), Math.max(0, Math.min(ih - d, cy - d * 0.52)), d, d] };
+};
+const PL = createCall({ z: uiZ, W: () => W, H: () => H, tier: () => tier, unit: (uid) => s?.units.find((x) => x.uid === uid) ?? null, face: (uid) => faceOf(s?.units.find((x) => x.uid === uid)),
 where: (uid) => { const d = drawn.get(uid); if (!d || d.t < time - 0.5) return null; const q = toScreen(d.x, d.y - d.h); return { x: q.x, top: q.y }; },
 bars: () => barBoxes, numbers: () => FX.numBoxes(), area: () => ({ l: 0, r: W, t: bandC?.edge?.t ?? H * 0.12, b: bandC?.bot ?? H }) });
 const UC = createCutin(root, { low: lowQ, colorOf: (id) => o.colorOf?.(id), nameUrl: (id) => vfxUrl[`name-${id}`] ?? '' });
@@ -817,6 +828,7 @@ if (CB.play(u, 'ult', { ev: true })) {  } else if (ua) ua.play('skill'); else an
 }, 'cut');
 } else {
 const t = unitOf(s, e.target);
+if (!skipping && T.foeCall?.[e.kind]) PL.show(u.uid, T.foeCall[e.kind]);
 if (fixedView() && t) SH.lunge(u,t,.25);
 if (CB.play(u, 'attack', { ev: true })) {  } else if (ua) ua.play('attack'); else anim.set(u.uid, { type: 'attack', t0: time + freeze, len: 0.45, melee: true, dir: u.facing });
 }
@@ -897,9 +909,9 @@ if (SH.on && by?.side === 'hero' && e.kind === 'normal') SH.hitSpark(by, b.x, b.
 if (h.crit && plain && !atlas && shot !== 'slash' && !e.ult) { const melee = shot === 'slash', bx = melee ? hx : b.x, by2 = b.y, sz = b.h * (melee ? 1.0 : 0.75), rot = Math.random() * 0.6 - 0.3; if (!(by?.side === 'enemy' && melee)) FX.raw({ kind: 'draw', max: 0.24, fn: (g2, k) => { FX.sprite(g2, melee ? 'slash-violet' : 'burst-star', bx, by2, sz * (1 + k * 0.2), sz * (1 + k * 0.2), 1 - k, rot, away < 0); } }); }
 if (e.kind !== 'burn' && (!e.chain || e.last)) stop = Math.max(stop, e.ult ? 0.12 : h.crit || (e.chain && chainCrit.has(`${e.id}:${h.id}`)) ? 0.06 : 0.03);  if (e.ult) quake = Math.max(quake, 2); else if (h.crit) quake = Math.max(quake, 1);
 if (fixedView() && e.kind !== 'burn') {
-const big = h.crit || h.killed || e.ult, sd = big ? HIT133.stopBig : HIT133.stop, ec = ELEMENTS[by?.el]?.color;
-frozen.set(h.id, Math.max(frozen.get(h.id) ?? 0, time + sd)); if (time >= (whiteCd.get(h.id) ?? 0)) { whites.set(h.id, time + HIT133.white); whiteCd.set(h.id, time + HIT133.white + HIT133.whiteGap); whiteWall.set(h.id, performance.now() + HIT133.whiteMs); }
-if (!h.killed) kbs.set(h.id, { t0: time + sd, dir: path.ux, dy: path.uy, amp: (big ? HIT133.kbBig : HIT133.kb) * W / LAYOUT.ref[0] });
+const big = h.crit || h.killed || e.ult, sd = Math.max(h.killed ? HIT159.koHold : 0, FX.low() ? 0 : e.ult ? HIT159.stopUlt : e.skill ? HIT159.stopSkill : 0), ec = ELEMENTS[by?.el]?.color;
+frozen.set(h.id, Math.max(frozen.get(h.id) ?? 0, time + sd)); if (time >= (whiteCd.get(h.id) ?? 0)) { const fill = !!(h.crit || e.skill || e.ult), wt = fill ? HIT159.whiteMs / 1000 : HIT133.white; whites.set(h.id, time + wt); whiteSeen.delete(h.id); if (fill) whiteFill.add(h.id); else whiteFill.delete(h.id); whiteCd.set(h.id, time + wt + HIT133.whiteGap); whiteWall.set(h.id, performance.now() + (fill ? HIT159.whiteMs : HIT133.whiteMs)); }
+if (!h.killed) kbs.set(h.id, { t0: time + sd, dir: path.ux, dy: path.uy, amp: (h.crit ? HIT159.kbCrit : HIT159.kb) * W / LAYOUT.ref[0] });
 if (ec && !FX.low()) FX.sparks(b.x, b.y, away, { n: HIT133.sparks, color: rgbOf(ec), life: 0.3 });
 if (h.killed && t.side === 'enemy') { const dd = CB.has(t) ? KILL133.down / Math.max(1, tier) : 0; if (dd) CB.play(t, 'down', { dur: dd * speed }); gone.set(h.id, time + sd + dd); later(sd + dd, () => { shatter(t, away); CB.forget(t); });  if (!s.units.some((x) => x.alive && x.side === 'enemy')) slowT = time + sd + KILL133.slow; }
 }
@@ -921,6 +933,7 @@ if (h.pulled && h.from) pullHint(t, h.from);
 if (e.chain && e.last) for (const h of e.hits) chainCrit.delete(`${e.id}:${h.id}`);
 if (stop && fixedView()) {  }
 else if (stop) FX.hitStop(stop);
+if (fixedView() && e.ult && !FX.low() && e.hits.some((h) => h.dmg || h.absorbed)) FX.shake(HIT159.shake * W / LAYOUT.ref[0], HIT159.shakeT);
 if (fixedView()) { if (!FX.low() && e.hits.some((h) => (h.dmg || h.absorbed) && (h.crit || h.killed)) || (e.chain && e.n === 3)) FX.shake(geo().colW * HIT133.shake, HIT133.shakeT); }
 else if (quake === 2) FX.shake(geo().colW * 0.16, 0.3); else if (quake === 1) FX.shake(geo().colW * 0.06, 0.12);
 }
@@ -1193,12 +1206,12 @@ const r = n / Math.min(a.r - a.l, b.r - b.l); if (r > worst.r) worst = { r: +r.t
 }
 return { worst, left: relayout.left, band: bandC, lay: [...lay].map(([k, v]) => `${k}:${Math.round(v.x)},${Math.round(v.y)}`).join(' '), pos: L.map((u) => `${u.id}@${Math.round(u.x)},${Math.round(u.y)}`).join(' '), hs: L.map((u) => ({ id: u.id, side: u.side, r: +((u.b - u.t) / H * 100).toFixed(1) })) };
 }
-const kbs = new Map(), whites = new Map(), whiteCd = new Map(), whiteWall = new Map(), gone = new Map(); let slowT = 0;
-function kbAt(u) { const k = kbs.get(u.uid); if (!k) return 0; const t = time - k.t0; if (t < 0) return 0; if (t >= HIT133.kbOut + HIT133.kbBack) { kbs.delete(u.uid); return 0; } return t < HIT133.kbOut ? t / HIT133.kbOut : (1 - (t - HIT133.kbOut) / HIT133.kbBack) ** 2; }
+const kbs = new Map(), whites = new Map(), whiteCd = new Map(), whiteWall = new Map(), whiteSeen = new Set(), whiteFill = new Set(), gone = new Map(); let slowT = 0;
+function kbAt(u) { const k = kbs.get(u.uid); if (!k) return 0; const t = time - k.t0; if (t < 0) return 0; if (t >= HIT159.kbOut + HIT159.kbBack) { kbs.delete(u.uid); return 0; } return t < HIT159.kbOut ? t / HIT159.kbOut : (1 - (t - HIT159.kbOut) / HIT159.kbBack) ** 2; }
 const kbDy = (u) => { const k = kbs.get(u.uid); return k ? k.dy * k.amp * kbAt(u) : 0; };
 const kbDx = (u) => { const k = kbs.get(u.uid); return k ? k.dir * k.amp * kbAt(u) : 0; };
 const kbSq = (u) => (kbs.has(u.uid) && !FX.low() ? 1 - (1 - HIT133.squash) * kbAt(u) : 1);
-function whiteOn(u) { const w = whites.get(u.uid); if (w == null) return false; if (time >= w || performance.now() >= (whiteWall.get(u.uid) ?? Infinity)) { whites.delete(u.uid); return false; } return true; }
+function whiteOn(u) { const w = whites.get(u.uid); if (w == null) return false; if (whiteSeen.has(u.uid) && (time >= w || performance.now() >= (whiteWall.get(u.uid) ?? Infinity))) { whites.delete(u.uid); whiteSeen.delete(u.uid); return false; } whiteSeen.add(u.uid); return true; }
 function shatter(t, away) {
 const d = drawn.get(t.uid); if (!d) return; const K = KILL133, h = d.h, sc = W / LAYOUT.ref[0], w2 = Math.ceil(h * 1.6), h2 = Math.ceil(h * 1.3), c = document.createElement('canvas'); c.width = w2; c.height = h2;
 paintTo(c.getContext('2d'), t, w2 / 2, h2 * 0.95, h, { flip: t.facing < 0 });
@@ -1298,7 +1311,8 @@ if (main && gradeOn()) paintGraded(u, x2, y2, h, o3); else paintTo(g, u, x2, y2,
 if (sheet && moving && !reduced) for (let i = 3; i >= 1; i--) { const q = posOf(u, -0.07 * i), pq = proj(q.x, q.y); paint(pq.x, pq.y, 0.26 * (1 - i / 4), 0); }
 { const ca = critAt.get(u.uid); if (ca && ca > time && u.alive) shade(g, u, x, y, h * off.scale, '#FF3B30', Math.min(1, (ca - time) / 0.24) * 0.85, 2.5); }
 if (a?.type === 'dash' && time - a.t0 < a.len + 0.15) for (let i = 3; i >= 1; i--) { const q = posOf(u, -0.06 * i * (a.charge ? 1 : 0.7)), pq = proj(q.x, q.y); g.save(); g.globalCompositeOperation = 'lighter'; paint(pq.x, pq.y, 0.22 * (1 - i / 4), 0); g.restore(); }
-{ const sq = (mv?.sq ?? 1) * kbSq(u); const fl = whiteOn(u) ? Math.max(off.flash, HIT133.whiteA / 0.6) : off.flash; if (sq !== 1) { g.save(); g.translate(x, y); g.scale(1 + (1 - sq) * 0.5, sq); g.translate(-x, -y); paint(x, y, 1, fl, true); g.restore(); } else paint(x, y, 1, fl, true); }
+{ const sq = (mv?.sq ?? 1) * kbSq(u), wOn = whiteOn(u), wh = wOn && whiteFill.has(u.uid), fl = wOn && !wh ? Math.max(off.flash, HIT133.whiteA / 0.6) : off.flash; if (sq !== 1) { g.save(); g.translate(x, y); g.scale(1 + (1 - sq) * 0.5, sq); g.translate(-x, -y); paint(x, y, 1, fl, true); g.restore(); } else paint(x, y, 1, fl, true);
+if (wh) shade(g, u, x, y, h * off.scale, '#FFFFFF', off.alpha * HIT159.whiteFill); }
 drawn.set(u.uid, { x, y, bx: bx0, by: by0, h: h * off.scale, k: p.k, t: time });
 if (opts.show && phase === 'fight' && u.side === 'enemy' && threatOf(u)) drawStar(x, y - h * (u.id === 'bomber' ? 0.45 : 0.6), (W / LAYOUT.ref[0]) * p.k);
 if (phase === 'fight' && u.alive && u.shield && u.shield.until !== Infinity) { const pulse = 0.22 + 0.08 * Math.sin(time * 4); { const rx = h * 0.34, ry = rx * 0.3, kk = barK(W); g.save(); g.globalCompositeOperation = 'source-over'; g.strokeStyle = `rgba(20,40,70,${0.5 + pulse})`; g.lineWidth = 2.2 * kk; g.beginPath(); g.ellipse(x, y - 1, rx, ry, 0, 0, TAU); g.stroke(); g.strokeStyle = `rgba(176,222,255,${0.36 + pulse})`; g.lineWidth = 1.3 * kk; g.beginPath(); g.ellipse(x, y - 1, rx, ry, 0, 0, TAU); g.stroke(); g.strokeStyle = `rgba(230,246,255,${0.5 + pulse})`; g.lineWidth = 1.2 * kk; g.beginPath(); g.ellipse(x, y - 1, rx, ry, 0, Math.PI * (0.1 + (time * 0.6) % 2), Math.PI * (0.55 + (time * 0.6) % 2)); g.stroke(); g.restore(); }
@@ -1471,7 +1485,7 @@ Q('.fm-deploy').hidden = which !== 'deploy'; Q('.fm-hud').hidden = which !== 'fi
 Q('.fm-pre').hidden = which !== 'deploy' || !opts.presets; Q('[data-elemchip]').hidden = which !== 'deploy' || !ELEMENTS[opts.elem]; if (which !== 'deploy') root.querySelector('.ec97,.fm-rn')?.remove();
 Q('[data-back]').hidden = which !== 'deploy'; Q('[data-auto]').hidden = which !== 'fight'; Q('[data-speed]').hidden = which !== 'fight'; Q('[data-skip]').hidden = which !== 'fight' || !opts.canSkip; Q('[data-pause]').hidden = which !== 'fight' || !opts.onRetreat;
 }
-function reset() { vc = null; kbs.clear(); whites.clear(); whiteCd.clear(); whiteWall.clear(); gone.clear(); slowT = 0; CB.reset(); cxHold = -1; cxN = 0; cxSum = 0; cxWho = []; sealKey = ''; Q('.fm-seals').classList.remove('on'); Q('.fm-chainbar').classList.remove('on', 'bump'); stats.clear(); frozen.clear(); paused = false; coachHeld = false; pzHold = 0; Q('.fm-pz').hidden = true; SH.reset(); critAt.clear(); spread.clear(); cutSeen.clear(); ended = false; skipping = false; acc = 0; freeze = 0; endInfo = null; coached = false; anim.clear(); uas.clear(); flashAt.clear(); for (const k of Object.keys(fx)) fx[k].length = 0; FX.clear(); delayed.length = 0; logLines.length = 0; Q('.fm-log').querySelectorAll('p').forEach((p) => p.remove()); Q('.fm-banner').classList.remove('on', 'stay'); Q('.fm-word').classList.remove('on'); UC.stop(); PL.clear(); hpLag.clear(); barBoxes.length = 0; hush(); }
+function reset() { vc = null; kbs.clear(); whites.clear(); whiteCd.clear(); whiteWall.clear(); whiteSeen.clear(); whiteFill.clear(); gone.clear(); slowT = 0; CB.reset(); cxHold = -1; cxN = 0; cxSum = 0; cxWho = []; sealKey = ''; Q('.fm-seals').classList.remove('on'); Q('.fm-chainbar').classList.remove('on', 'bump'); stats.clear(); frozen.clear(); paused = false; coachHeld = false; pzHold = 0; Q('.fm-pz').hidden = true; SH.reset(); critAt.clear(); spread.clear(); cutSeen.clear(); ended = false; skipping = false; acc = 0; freeze = 0; endInfo = null; coached = false; anim.clear(); uas.clear(); flashAt.clear(); for (const k of Object.keys(fx)) fx[k].length = 0; FX.clear(); delayed.length = 0; logLines.length = 0; Q('.fm-log').querySelectorAll('p').forEach((p) => p.remove()); Q('.fm-banner').classList.remove('on', 'stay'); Q('.fm-word').classList.remove('on'); UC.stop(); PL.clear(); hpLag.clear(); barBoxes.length = 0; hush(); }
 const decoded = new Set();
 let starting = false;
 const foesOf = (cs) => { const cfg = opts.setupOf(cs), t = new Set((cfg.waves ?? [cfg.enemies ?? []]).flat().map((c) => c[2])); if (t.has('boss')) t.add('walker'); return [...t]; };
