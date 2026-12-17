@@ -287,6 +287,7 @@ export const BOSS_NUDGE = 34;
 export const LOAD_QUICK_MS = 180;
 const DEP_FIT = { rows: 2.1, min: 0.62 };
 const COL_LAB = 20;
+const CAST162 = { gap: 0.3 };
 const FOE_HIT = { sprite: 'slash-violet', normal: 0.5, heavy: 1.0, shake: 5, shakeT: 0.16 }, FOE_HEAVY = ['heavy', 'smash', 'front', 'dash'];
 const COACH_SECS = 4;
 export function createFormationSession(o) {
@@ -414,13 +415,24 @@ const barBoxes = [];
 const faces = new Map();
 const faceOf = (u) => {
 if (!u || typeof Image === 'undefined') return null; const key = `${u.side}:${u.id}`; let f = faces.get(key);
-if (!f) { const hero = u.side === 'hero', bust = hero && hasArt157(u.id, 'bust'), img = new Image(); img.decoding = 'async'; f = { img, ok: false, bust }; img.onload = () => { f.ok = true; }; img.onerror = () => { if (f.bust) { f.bust = false; img.src = o.avatarOf?.(u.id) ?? ''; } };
+if (!f) { const hero = u.side === 'hero', bust = hero && hasArt157(u.id, 'bust'), img = new Image(); img.decoding = 'async'; f = { img, ok: false, bust, bm: null }; img.onload = () => { f.ok = true; faceCook(f, u); }; img.onerror = () => { if (f.bust) { f.bust = false; img.src = o.avatarOf?.(u.id) ?? ''; } };
 img.src = bust ? artOf157(u.id, 'bust') : hero ? o.avatarOf?.(u.id) ?? '' : `assets/show/icon-${u.id}.webp`; faces.set(key, f); }
-if (!f.ok || !f.img.naturalWidth) return null; const iw = f.img.naturalWidth, ih = f.img.naturalHeight, fc = f.bust ? artFace157(u.id, 'bust') : null;
-if (!fc) { const hero = u.side === 'hero', d = Math.min(iw, ih) * (hero ? 1 : 0.62); return { img: f.img, crop: [(iw - d) / 2, hero ? 0 : ih * 0.04, d, d] }; }
-const cx = (fc[0] + fc[2]) / 2 * iw, cy = (fc[1] + fc[3]) / 2 * ih, d = Math.min(iw, ih, Math.max((fc[2] - fc[0]) * iw, (fc[3] - fc[1]) * ih) * 1.7);
-return { img: f.img, crop: [Math.max(0, Math.min(iw - d, cx - d / 2)), Math.max(0, Math.min(ih - d, cy - d * 0.52)), d, d] };
+if (f.bm) return { img: f.bm, crop: [0, 0, f.bm.width, f.bm.height] };
+return f.ok && f.img.naturalWidth ? { img: f.img, crop: faceCrop(f, u) } : null;
 };
+const faceCrop = (f, u) => {
+const iw = f.img.naturalWidth, ih = f.img.naturalHeight, fc = f.bust ? artFace157(u.id, 'bust') : null;
+if (!fc) { const hero = u.side === 'hero', d = Math.min(iw, ih) * (hero ? 1 : 0.62); return [(iw - d) / 2, hero ? 0 : ih * 0.04, d, d]; }
+const cx = (fc[0] + fc[2]) / 2 * iw, cy = (fc[1] + fc[3]) / 2 * ih, d = Math.min(iw, ih, Math.max((fc[2] - fc[0]) * iw, (fc[3] - fc[1]) * ih) * 1.7);
+return [Math.max(0, Math.min(iw - d, cx - d / 2)), Math.max(0, Math.min(ih - d, cy - d * 0.52)), d, d];
+};
+const FACE162 = 192;
+function faceCook(f, u) {
+if (f.bm || f.cooking || typeof createImageBitmap !== 'function' || typeof fetch !== 'function' || !f.img.naturalWidth) return;
+const c = faceCrop(f, u).map((v) => Math.round(v)), n = Math.min(FACE162, c[2]); f.cooking = true;
+fetch(f.img.currentSrc || f.img.src).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b, c[0], c[1], c[2], c[3], { resizeWidth: n, resizeHeight: n, resizeQuality: 'medium' }) : null)).then((bm) => { if (bm) f.bm = bm; }, () => {}).then(() => { f.cooking = false; });
+}
+const warmFaces = (heroIds, foeIds) => { for (const id of heroIds) faceOf({ side: 'hero', id }); for (const id of foeIds) faceOf({ side: 'enemy', id }); };
 const PL = createCall({ z: uiZ, W: () => W, H: () => H, tier: () => tier, unit: (uid) => s?.units.find((x) => x.uid === uid) ?? null, face: (uid) => faceOf(s?.units.find((x) => x.uid === uid)),
 where: (uid) => { const d = drawn.get(uid); if (!d || d.t < time - 0.5) return null; const q = toScreen(d.x, d.y - d.h); return { x: q.x, top: q.y }; },
 bars: () => barBoxes, numbers: () => FX.numBoxes(), area: () => ({ l: 0, r: W, t: bandC?.edge?.t ?? H * 0.12, b: bandC?.bot ?? H }) });
@@ -748,6 +760,12 @@ if (!a || !CB.has(u)) return tip(u,act);
 const dir = SH.offset(u)?.flip ? -(u.facing || 1) : (u.facing || 1);
 return anchorAt({ x:b.x, y:b.y+b.h*.45 }, b.h, dir, a);
 }
+function castFrom(u, to, act) {
+const p = castTip(u, act); if (!to) return p;
+const b = visibleBody(u), d = Math.sign(to.x - b.x); if (!d) return p;
+const lim = to.x - d * (to.h ?? b.h) * CAST162.gap; if ((p.x - lim) * d <= 0) return p;
+return { x: (lim - b.x) * d > 0 ? lim : b.x, y: p.y };
+}
 function drawTrace(c, from, to, color, width, opacity) {
 if (opacity <= .01 || Math.hypot(from.x-to.x,from.y-to.y) < 3) return;
 c.save(); c.globalCompositeOperation = 'screen'; c.lineCap = 'round';
@@ -759,7 +777,7 @@ c.lineWidth = width; c.globalAlpha = opacity; c.stroke(); c.restore();
 }
 function traceImpact(u, hit, act) {
 if (reduced) return;
-const from = castTip(u,act), color = lookOf(u.id)?.c ?? '238,197,116', width = barK(W)*2;
+const from = castFrom(u, { x: hit.x, h: hit.h }, act), color = lookOf(u.id)?.c ?? '238,197,116', width = barK(W)*2;
 FX.raw({ kind:'draw', max:.145 / Math.max(1,speed), fn:(c,k)=>{
 const tail = { x:from.x+(hit.x-from.x)*k, y:from.y+(hit.y-from.y)*k };
 drawTrace(c,tail,hit,color,width*(1.15-k),.84*(1-k));
@@ -1370,7 +1388,7 @@ const f = fx.shots[i]; f.life += sdt * SH.timeK(); const t = unitOf(s, f.to);
 if (f.life >= f.max || !t) { fx.shots.splice(i, 1); continue; }
 if (!f.launched && f.owner && f.life >= 0) {
 const u = unitOf(s, f.owner); if (!u) { fx.shots.splice(i,1); continue; }
-f.from = castTip(u, f.shot === 'skill' ? 'skill' : 'attack'); f.launched = true;
+f.from = castFrom(u, visibleBody(t), f.shot === 'skill' ? 'skill' : 'attack'); f.launched = true;
 if (f.cast && !reduced) {
 const a = f.from, LK = lookOf(f.id), d0 = Math.sign(visibleBody(t).x - a.x) || u.facing, size = geo().colW * .3;
 FX.raw({ kind: 'draw', max: .14 / Math.max(speed,1), fn: (c,k) => {
@@ -1492,7 +1510,7 @@ const foesOf = (cs) => { const cfg = opts.setupOf(cs), t = new Set((cfg.waves ??
 async function fight() {
 if (starting) return;
 const ids = cells.map((c) => c.id); UC.warm(ids);
-const foeTypes = foesOf(cells); if (!opts.show && BATTLE_BODY.chibi) { CB.release([...ids, ...foeTypes]); await CB.load([...ids, ...foeTypes]); }
+const foeTypes = foesOf(cells); warmFaces(ids, foeTypes);  if (!opts.show && BATTLE_BODY.chibi) { CB.release([...ids, ...foeTypes]); await CB.load([...ids, ...foeTypes]); }
 if (opts.show) {
 starting = true; phase = 'load'; const lb = Q('.fm-load b'); let pct = 0;
 const job = (BATTLE_BODY.chibi ? (CB.release([...ids, ...foeTypes]), CB.load([...ids, ...foeTypes])) : Promise.resolve([])).then((got) => SH.load([...ids, ...foeTypes.filter((f) => !got?.includes(f))], (p) => { pct = p; lb.textContent = `${T.loading} ${Math.round(p * 100)}%`; }));
