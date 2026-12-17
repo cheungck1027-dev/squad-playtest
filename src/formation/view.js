@@ -28,6 +28,7 @@ import { CAM, HIT133, HIT159, KILL133, MOVE133, NUM133 } from '@ns/src/formation
 import { BODY_W, FIELD, LAYOUT, camFit as layCamFit, nearest, place as layPlace, solve as laySolve } from '@ns/src/formation/layout.js';
 import { AUTO_LOW, BAR133, anchorAt, aimOf, barK, barParts, capHit, createFpsGuard, cutinPlan, strikePath, lagStep } from '@ns/src/formation/hud133.js';
 import { createCall } from '@ns/src/formation/call159.js';
+import { warmGpu } from '@ns/src/formation/warm163.js';
 import { artOf as artOf157, artFace as artFace157, hasArt as hasArt157 } from '@ns/src/data/art157.js';
 import { createCutin } from '@ns/src/formation/cutin137.js';
 export const FORM_CSS = `
@@ -288,6 +289,7 @@ export const LOAD_QUICK_MS = 180;
 const DEP_FIT = { rows: 2.1, min: 0.62 };
 const COL_LAB = 20;
 const CAST162 = { gap: 0.3 };
+const CAST163 = { hand: 0.22 };
 const FOE_HIT = { sprite: 'slash-violet', normal: 0.5, heavy: 1.0, shake: 5, shakeT: 0.16 }, FOE_HEAVY = ['heavy', 'smash', 'front', 'dash'];
 const COACH_SECS = 4;
 export function createFormationSession(o) {
@@ -766,6 +768,8 @@ const b = visibleBody(u), d = Math.sign(to.x - b.x); if (!d) return p;
 const lim = to.x - d * (to.h ?? b.h) * CAST162.gap; if ((p.x - lim) * d <= 0) return p;
 return { x: (lim - b.x) * d > 0 ? lim : b.x, y: p.y };
 }
+function castNear(u, to, act) { const p = castTip(u, act), b = visibleBody(u), d = Math.sign(to.x - b.x); return !!d && (to.x - d * (to.h ?? b.h) * CAST162.gap - p.x) * d < 0; }
+function castFlash(u, to, act) { const p = castTip(u, act), b = visibleBody(u), d = Math.sign(to.x - b.x) || 1; return (to.x - p.x) * d > 0 ? p : { x: b.x + d * b.h * CAST163.hand, y: p.y }; }
 function drawTrace(c, from, to, color, width, opacity) {
 if (opacity <= .01 || Math.hypot(from.x-to.x,from.y-to.y) < 3) return;
 c.save(); c.globalCompositeOperation = 'screen'; c.lineCap = 'round';
@@ -1388,15 +1392,17 @@ const f = fx.shots[i]; f.life += sdt * SH.timeK(); const t = unitOf(s, f.to);
 if (f.life >= f.max || !t) { fx.shots.splice(i, 1); continue; }
 if (!f.launched && f.owner && f.life >= 0) {
 const u = unitOf(s, f.owner); if (!u) { fx.shots.splice(i,1); continue; }
-f.from = castFrom(u, visibleBody(t), f.shot === 'skill' ? 'skill' : 'attack'); f.launched = true;
+const tb = visibleBody(t), act163 = f.shot === 'skill' ? 'skill' : 'attack'; f.from = castFrom(u, tb, act163); f.launched = true;
+f.near = castNear(u, tb, act163);
 if (f.cast && !reduced) {
-const a = f.from, LK = lookOf(f.id), d0 = Math.sign(visibleBody(t).x - a.x) || u.facing, size = geo().colW * .3;
+const a = f.near ? castFlash(u, tb, act163) : f.from, LK = lookOf(f.id), d0 = Math.sign(visibleBody(t).x - a.x) || u.facing, size = geo().colW * .3;
 FX.raw({ kind: 'draw', max: .14 / Math.max(speed,1), fn: (c,k) => {
 c.save(); c.translate(a.x,a.y); if (d0 < 0) c.scale(-1,1);
 drawCast(c, LK, 0, 0, 0, size, k); c.restore();
 } });
 }
 }
+if (f.near) continue;
 if (f.life < 0 || f.life / f.max < (f.hide ?? 0)) continue;
 const to = visibleBody(t), p = f.life / f.max, col = SHOT_COLOR[f.shot] ?? '255,255,255';
 const px = f.from.x + (to.x - f.from.x) * p, py = f.from.y + (to.y - f.from.y) * p - (f.shot === 'shell' ? Math.sin(p * Math.PI) * geo().colW * 1.1 : 0);
@@ -1507,9 +1513,11 @@ function reset() { vc = null; kbs.clear(); whites.clear(); whiteCd.clear(); whit
 const decoded = new Set();
 let starting = false;
 const foesOf = (cs) => { const cfg = opts.setupOf(cs), t = new Set((cfg.waves ?? [cfg.enemies ?? []]).flat().map((c) => c[2])); if (t.has('boss')) t.add('walker'); return [...t]; };
+const warmImgs = () => { const L = Object.values(side).filter((im) => im && im.complete !== false && (im.naturalWidth || im.width)); return L.slice(0, 3); };
 async function fight() {
 if (starting) return;
 const ids = cells.map((c) => c.id); UC.warm(ids);
+const warm = warmGpu(root, { imgs: warmImgs(), font: getComputedStyle(root).fontFamily }).catch(() => false);
 const foeTypes = foesOf(cells); warmFaces(ids, foeTypes);  if (!opts.show && BATTLE_BODY.chibi) { CB.release([...ids, ...foeTypes]); await CB.load([...ids, ...foeTypes]); }
 if (opts.show) {
 starting = true; phase = 'load'; const lb = Q('.fm-load b'); let pct = 0;
@@ -1520,6 +1528,7 @@ if (!quick) { show('load'); lb.textContent = `${T.loading} ${Math.round(pct * 10
 } finally { starting = false; Q('.fm-load').hidden = true; }
 if (root.hidden || phase !== 'load') return;
 }
+await warm; if (root.hidden) return;
 root.classList.remove('fm-fadein'); void root.offsetWidth; root.classList.add('fm-fadein');
 reset(); phase = 'fight'; SH.begin(opts.show, [...ids, ...foeTypes]); root.classList.toggle('fm-showon', !!opts.show);
 for (const c of cells) { const src = o.portraitOf?.(c.id); if (src && !decoded.has(src)) { decoded.add(src); const im = new Image(); im.src = src; im.decode?.().catch(() => {}); } }
