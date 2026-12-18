@@ -2,6 +2,9 @@
  "id": "hotaru",
  "fps": 12,
  "figH": 280,
+ "bodyH": 272,
+ "headH": 76,
+ "norm": 0.9465,
  "faces": "right",
  "actions": {
   "idle": {

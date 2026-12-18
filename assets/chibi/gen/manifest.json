@@ -2,6 +2,9 @@
  "id": "gen",
  "fps": 12,
  "figH": 280,
+ "bodyH": 243,
+ "headH": 64,
+ "norm": 1.0911,
  "faces": "right",
  "actions": {
   "idle": {

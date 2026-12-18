@@ -2,6 +2,9 @@
  "id": "akari",
  "fps": 12,
  "figH": 280,
+ "bodyH": 278,
+ "headH": 82,
+ "norm": 0.9021,
  "faces": "right",
  "actions": {
   "idle": {

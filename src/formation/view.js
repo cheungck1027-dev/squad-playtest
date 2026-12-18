@@ -21,6 +21,7 @@ import { lookOf } from '@ns/src/data/weapon-look.js';
 import { drawCast, drawShot } from '@ns/src/ui/weapon-fx.js';
 import { MELEE, createShow } from '@ns/src/formation/show.js';
 import { CHIBI_ANCHORS, RANGED_ANCHOR } from '@ns/src/data/chibi-anchors.js';
+import { chibiNorm, chibiTop, CHIBI_BAR_GAP } from '@ns/src/data/chibi-size.js';
 import { LIGHT_BUDGET } from '@ns/src/formation/show-fx.js';
 import { formatCount } from '@ns/src/core/format.js';
 import { dlg98Css, dlg98Row } from '@ns/src/ui/dialog98.js';
@@ -386,7 +387,8 @@ const G = geo(), v = (py - G.top) / (G.bot - G.top); if (v < 0 || v >= 1) return
 const wv = G.wTop + (G.wBot - G.wTop) * v, u = (px - W / 2) / wv + 0.5; if (u < 0 || u >= 1) return null;
 return { x: Math.floor(u * BOARD.cols), y: Math.floor(v * BOARD.rows) };
 }
-const heightOf = (u, k) => geo().unit * (u.side === 'enemy' ? ((opts.show ? ENEMY_H_SHOW : ENEMY_H)[u.id] ?? 0.62) * (fixedView() ? crowdK : 1) : 1) * k;
+const heightOf = (u, k) => geo().unit * (u.side === 'enemy' ? ((opts.show ? ENEMY_H_SHOW : ENEMY_H)[u.id] ?? 0.62) * (fixedView() ? crowdK : 1) : (BATTLE_BODY.chibi ? chibiNorm(u.id) : 1)) * k;
+const topOf = (u, h) => (u.side === 'hero' && BATTLE_BODY.chibi && CB.has(u) ? h * (chibiTop(u.id) + CHIBI_BAR_GAP) : h);
 let crowdK = 1;
 const nameOf = (u) => (u.side === 'hero' ? o.nameOf?.(u.id) ?? u.id : (u.cfg?.boss && opts.bossSkin?.name) || (FORM_ENEMIES[u.id]?.name ?? u.id));
 const coach = (text, at = 'deploy') => { if (at === 'deploy' && opts.show && phase !== 'fight') { const t = Q('.fm-hint'); t.textContent = text; t.classList.add('on'); return; }
@@ -1339,9 +1341,9 @@ drawn.set(u.uid, { x, y, bx: bx0, by: by0, h: h * off.scale, k: p.k, t: time });
 if (opts.show && phase === 'fight' && u.side === 'enemy' && threatOf(u)) drawStar(x, y - h * (u.id === 'bomber' ? 0.45 : 0.6), (W / LAYOUT.ref[0]) * p.k);
 if (phase === 'fight' && u.alive && u.shield && u.shield.until !== Infinity) { const pulse = 0.22 + 0.08 * Math.sin(time * 4); { const rx = h * 0.34, ry = rx * 0.3, kk = barK(W); g.save(); g.globalCompositeOperation = 'source-over'; g.strokeStyle = `rgba(20,40,70,${0.5 + pulse})`; g.lineWidth = 2.2 * kk; g.beginPath(); g.ellipse(x, y - 1, rx, ry, 0, 0, TAU); g.stroke(); g.strokeStyle = `rgba(176,222,255,${0.36 + pulse})`; g.lineWidth = 1.3 * kk; g.beginPath(); g.ellipse(x, y - 1, rx, ry, 0, 0, TAU); g.stroke(); g.strokeStyle = `rgba(230,246,255,${0.5 + pulse})`; g.lineWidth = 1.2 * kk; g.beginPath(); g.ellipse(x, y - 1, rx, ry, 0, Math.PI * (0.1 + (time * 0.6) % 2), Math.PI * (0.55 + (time * 0.6) % 2)); g.stroke(); g.restore(); }
 }
-if (u.alive && u.taunt > (s?.t ?? 0)) { const ty = y - h * off.scale - 22 - Math.abs(Math.sin(time * 5)) * 4, r = geo().colW * 0.13; g.save(); g.fillStyle = '#E8343A'; g.strokeStyle = '#FFE9E0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, ty - r * 1.3); g.lineTo(x + r, ty); g.lineTo(x, ty + r * 1.3); g.lineTo(x - r, ty); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#FFF'; g.font = `900 ${Math.round(r * 1.5)}px sans-serif`; g.textAlign = 'center'; g.fillText('!', x, ty + r * 0.55); g.restore(); }
+if (u.alive && u.taunt > (s?.t ?? 0)) { const ty = y - topOf(u, h * off.scale) - 22 - Math.abs(Math.sin(time * 5)) * 4, r = geo().colW * 0.13; g.save(); g.fillStyle = '#E8343A'; g.strokeStyle = '#FFE9E0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, ty - r * 1.3); g.lineTo(x + r, ty); g.lineTo(x, ty + r * 1.3); g.lineTo(x - r, ty); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#FFF'; g.font = `900 ${Math.round(r * 1.5)}px sans-serif`; g.textAlign = 'center'; g.fillText('!', x, ty + r * 0.55); g.restore(); }
 if (!u.alive || phase !== 'fight') return;
-barQ.push(u, x, y - h * off.scale, geo().colW * 0.7 * p.k);
+barQ.push(u, x, y - topOf(u, h * off.scale), geo().colW * 0.7 * p.k);
 }
 const barQ = [];
 function drawBars() {

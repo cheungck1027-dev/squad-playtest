@@ -2,6 +2,9 @@
  "id": "kiri",
  "fps": 12,
  "figH": 280,
+ "bodyH": 268,
+ "headH": 67,
+ "norm": 1.0161,
  "faces": "right",
  "actions": {
   "idle": {

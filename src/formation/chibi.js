@@ -103,7 +103,7 @@ if (!A.im) { A = M.actions.idle; i = 0; }
 i = Math.max(0, Math.min(A.frames - 1, i));
 const [fw, fh] = A.frame, k = (h * scale) / M.figH, c = A.sc ?? 1, sx = (i % A.cols) * fw * c, sy = Math.floor(i / A.cols) * fh * c, dx = -A.anchor[0] * k, dy = -A.anchor[1] * k;
 const im = tint ? tint(A.im) : A.im;
-G.save(); G.translate(x, y); if (lean) G.rotate(lean); if (breathe !== 1) G.scale(1, breathe); if (flip !== (M.faces === 'left')) G.scale(-1, 1); G.globalAlpha = alpha;
+G.save(); G.translate(x, y); if (lean) G.rotate(lean); if (breathe !== 1) G.scale(1, breathe); if (flip !== ((A.faces ?? M.faces) === 'left')) G.scale(-1, 1); G.globalAlpha = alpha;
 G.drawImage(im, sx, sy, fw * c, fh * c, dx, dy, fw * k, fh * k);
 if (flash > 0.05) { G.globalCompositeOperation = 'lighter'; G.globalAlpha = alpha * flash * 0.6; G.drawImage(im, sx, sy, fw * c, fh * c, dx, dy, fw * k, fh * k); }
 G.restore(); return true;

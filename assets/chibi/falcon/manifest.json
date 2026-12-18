@@ -2,6 +2,9 @@
  "id": "falcon",
  "fps": 12,
  "figH": 280,
+ "bodyH": 253,
+ "headH": 67,
+ "norm": 1.0451,
  "faces": "right",
  "actions": {
   "idle": {

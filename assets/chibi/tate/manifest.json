@@ -2,6 +2,9 @@
  "id": "tate",
  "fps": 12,
  "figH": 280,
+ "bodyH": 245,
+ "headH": 65,
+ "norm": 1.0782,
  "faces": "right",
  "actions": {
   "idle": {

@@ -2,6 +2,9 @@
  "id": "homura",
  "fps": 12,
  "figH": 280,
+ "bodyH": 271,
+ "headH": 74,
+ "norm": 0.9608,
  "faces": "right",
  "actions": {
   "idle": {
